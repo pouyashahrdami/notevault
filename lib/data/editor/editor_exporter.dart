@@ -163,6 +163,7 @@ abstract class EditorExporter {
     bool rasterizeAllStrokes = false,
     Size? targetSize,
     double? cropHeight,
+    Rect? cropRect,
     double pixelRatio = 2,
   }) async {
     final page = coreInfo.pages[pageIndex].cloneForRasterization(
@@ -184,11 +185,32 @@ abstract class EditorExporter {
       return await ScreenshotController.widgetToUiImage(
         EditorExporterTheme(
           targetSize: targetSize,
-          child: CanvasPreview(
-            pageIndex: pageIndex,
-            height: cropHeight,
-            coreInfo: coreInfo,
-          ),
+          child: cropRect == null
+              ? CanvasPreview(
+                  pageIndex: pageIndex,
+                  height: cropHeight,
+                  coreInfo: coreInfo,
+                )
+              : SizedBox.fromSize(
+                  size: cropRect.size,
+                  child: ClipRect(
+                    child: OverflowBox(
+                      alignment: .topLeft,
+                      minWidth: page.size.width,
+                      maxWidth: page.size.width,
+                      minHeight: page.size.height,
+                      maxHeight: page.size.height,
+                      child: Transform.translate(
+                        offset: -cropRect.topLeft,
+                        child: CanvasPreview(
+                          pageIndex: pageIndex,
+                          height: null,
+                          coreInfo: coreInfo,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
         ),
         pixelRatio: pixelRatio,
         targetSize: targetSize,

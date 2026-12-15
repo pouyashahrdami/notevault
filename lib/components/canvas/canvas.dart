@@ -26,6 +26,7 @@ class Canvas extends StatelessWidget {
     required this.currentTool,
     required this.currentScale,
     this.placeholder = false,
+    this.infinite = false,
   });
 
   final String path;
@@ -43,6 +44,10 @@ class Canvas extends StatelessWidget {
   final Tool currentTool;
   final double currentScale;
   final bool placeholder;
+
+  /// Shows the page at its real size, overflowing the screen,
+  /// instead of shrinking it to fit (see [EditorCoreInfo.infinite]).
+  final bool infinite;
 
   OnyxStrokeStyle _getOnyxTool(Tool currentTool) {
     if (placeholder) return OnyxStrokeStyle.pen;
@@ -91,49 +96,60 @@ class Canvas extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: FittedBox(
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(
-                  alpha: 0.1,
-                ), // dark regardless of theme
-                blurRadius: 10,
-                spreadRadius: 2,
-              ),
-            ],
+    final paper = DecoratedBox(
+      decoration: BoxDecoration(
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(
+              alpha: 0.1,
+            ), // dark regardless of theme
+            blurRadius: 10,
+            spreadRadius: 2,
           ),
-          child: !placeholder
-              ? SizedBox(
+        ],
+      ),
+      child: !placeholder
+          ? SizedBox(
+              width: page.size.width,
+              height: page.size.height,
+              child: OnyxSdkPenArea(
+                refreshDelay: const Duration(seconds: 1),
+                strokeStyle: _getOnyxTool(currentTool),
+                strokeColor: _getOnyxColor(),
+                strokeWidth: _getOnyxWidth(),
+                child: InnerCanvas(
+                  key: page.innerCanvasKey,
+                  pageIndex: pageIndex,
+                  redrawPageListenable: page,
                   width: page.size.width,
                   height: page.size.height,
-                  child: OnyxSdkPenArea(
-                    refreshDelay: const Duration(seconds: 1),
-                    strokeStyle: _getOnyxTool(currentTool),
-                    strokeColor: _getOnyxColor(),
-                    strokeWidth: _getOnyxWidth(),
-                    child: InnerCanvas(
-                      key: page.innerCanvasKey,
-                      pageIndex: pageIndex,
-                      redrawPageListenable: page,
-                      width: page.size.width,
-                      height: page.size.height,
-                      textEditing: textEditing,
-                      coreInfo: coreInfo,
-                      currentStroke: currentStroke,
-                      currentStrokeDetectedShape: currentStrokeDetectedShape,
-                      currentSelection: currentSelection,
-                      setAsBackground: setAsBackground,
-                      currentToolIsSelect: currentTool.toolId == ToolId.select,
-                      currentScale: currentScale,
-                    ),
-                  ),
-                )
-              : SizedBox(width: page.size.width, height: page.size.height),
-        ),
-      ),
+                  textEditing: textEditing,
+                  coreInfo: coreInfo,
+                  currentStroke: currentStroke,
+                  currentStrokeDetectedShape: currentStrokeDetectedShape,
+                  currentSelection: currentSelection,
+                  setAsBackground: setAsBackground,
+                  currentToolIsSelect: currentTool.toolId == ToolId.select,
+                  currentScale: currentScale,
+                ),
+              ),
+            )
+          : SizedBox(width: page.size.width, height: page.size.height),
     );
+
+    if (infinite) {
+      return SizedBox(
+        height: page.size.height,
+        child: OverflowBox(
+          alignment: .topLeft,
+          minWidth: page.size.width,
+          maxWidth: page.size.width,
+          minHeight: page.size.height,
+          maxHeight: page.size.height,
+          child: paper,
+        ),
+      );
+    }
+    return Center(child: FittedBox(child: paper));
   }
 }

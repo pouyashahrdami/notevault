@@ -36,11 +36,19 @@ class CanvasGestureDetector extends StatefulWidget {
     required this.pageBuilder,
     required this.placeholderPageBuilder,
     required this.isTextEditing,
+    this.infinite = false,
     TransformationController? transformationController,
   }) : _transformationController =
            transformationController ?? TransformationController();
 
   final String filePath;
+
+  /// Whether the note is an infinite canvas: free panning in every
+  /// direction, more zoom out, and the page shown at its real size.
+  final bool infinite;
+
+  /// How far an infinite canvas can zoom out.
+  static const kInfiniteMinScale = 0.1;
 
   final bool Function(ScaleStartDetails scaleDetails) isDrawGesture;
   final ValueChanged<ScaleEndDetails>? onInteractionEnd;
@@ -363,6 +371,9 @@ class CanvasGestureDetectorState extends State<CanvasGestureDetector> {
     if (diffFrom1 < 0.05 && diffFrom1 > 0.001)
       _snapZoomTimer = Timer(const Duration(milliseconds: 200), resetZoom);
 
+    // An infinite canvas can be panned anywhere.
+    if (widget.infinite) return;
+
     if (scale < 1) {
       // horizontally center pages if zoomed out
       final center = containerBounds.maxWidth * (1 - scale) / 2;
@@ -489,7 +500,11 @@ class CanvasGestureDetectorState extends State<CanvasGestureDetector> {
                 this.containerBounds = containerBounds;
 
                 return InteractiveCanvasViewer.builder(
-                  minScale: zoomLockedValue ?? CanvasGestureDetector.kMinScale,
+                  minScale:
+                      zoomLockedValue ??
+                      (widget.infinite
+                          ? CanvasGestureDetector.kInfiniteMinScale
+                          : CanvasGestureDetector.kMinScale),
                   maxScale: zoomLockedValue ?? CanvasGestureDetector.kMaxScale,
                   panEnabled: !singleFingerPanLock,
                   panAxis: axisAlignedPanLock ? .aligned : .free,
@@ -499,10 +514,12 @@ class CanvasGestureDetectorState extends State<CanvasGestureDetector> {
 
                   // we need a non-zero boundary margin so we can zoom out
                   // past the size of the page (for minScale < 1)
-                  boundaryMargin: .symmetric(
-                    vertical: 0,
-                    horizontal: screenSize.width * 2,
-                  ),
+                  boundaryMargin: widget.infinite
+                      ? const .all(double.infinity)
+                      : .symmetric(
+                          vertical: 0,
+                          horizontal: screenSize.width * 2,
+                        ),
 
                   transformationController: widget._transformationController,
 
@@ -519,6 +536,7 @@ class CanvasGestureDetectorState extends State<CanvasGestureDetector> {
                       placeholderPageBuilder: widget.placeholderPageBuilder,
                       boundingBox: _axisAlignedBoundingBox(viewport),
                       containerWidth: containerBounds.maxWidth,
+                      infinite: widget.infinite,
                     );
                   },
                 );
@@ -592,6 +610,7 @@ class _PagesBuilder extends StatelessWidget {
     required this.placeholderPageBuilder,
     required this.boundingBox,
     required this.containerWidth,
+    required this.infinite,
   });
 
   final List<EditorPage> pages;
@@ -600,6 +619,7 @@ class _PagesBuilder extends StatelessWidget {
   placeholderPageBuilder;
   final Rect boundingBox;
   final double containerWidth;
+  final bool infinite;
 
   @override
   Widget build(BuildContext context) {
@@ -611,10 +631,9 @@ class _PagesBuilder extends StatelessWidget {
     double topOfPage = Editor.gapBetweenPages * 2;
     for (int pageIndex = 0; pageIndex < pages.length; pageIndex++) {
       final page = pages[pageIndex];
-      final pageWidth = min(
-        page.size.width,
-        containerWidth,
-      ); // because of FittedBox
+      final pageWidth = infinite
+          ? page.size.width
+          : min(page.size.width, containerWidth); // because of FittedBox
       final pageHeight = pageWidth / page.size.width * page.size.height;
       final bottomOfPage = topOfPage + pageHeight;
 

@@ -1,7 +1,9 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:collapsible/collapsible.dart';
 import 'package:cupertino_ui/cupertino_ui.dart';
@@ -57,11 +59,17 @@ import 'package:super_clipboard/super_clipboard.dart';
 class const _PhotoInfo(final Uint8List bytes, final String extension);
 
 class Editor extends StatefulWidget {
-  new({super.key, String? path, this.customTitle, this.pdfPath, this.imagePath})
-    : initialPath = path != null
-          ? Future.value(path)
-          : FileManager.newFilePath('/'),
-      needsNaming = path == null;
+  new({
+    super.key,
+    String? path,
+    this.customTitle,
+    this.pdfPath,
+    this.imagePath,
+    this.infinite = false,
+  }) : initialPath = path != null
+           ? Future.value(path)
+           : FileManager.newFilePath('/'),
+       needsNaming = path == null;
 
   final Future<String> initialPath;
   final bool needsNaming;
@@ -71,6 +79,9 @@ class Editor extends StatefulWidget {
 
   /// An image (e.g. a shared screenshot) to add to the note when it opens.
   final String? imagePath;
+
+  /// Whether a new (empty) note should be an infinite canvas.
+  final bool infinite;
 
   /// The file extension used by the app.
   /// Files with this extension are
@@ -188,6 +199,7 @@ class EditorState extends State<Editor> {
   @override
   void initState() {
     DynamicMaterialApp.addFullscreenListener(_setState);
+    _transformationController.addListener(_onTransformChangedForInfiniteCanvas);
 
     _initAsync();
     _assignKeybindings();
@@ -233,6 +245,18 @@ class EditorState extends State<Editor> {
 
     for (int pageIndex = 0; pageIndex < coreInfo.pages.length; pageIndex++) {
       listenToQuillChanges(coreInfo.pages[pageIndex].quill, pageIndex);
+    }
+
+    if (_isWhiteboard || (widget.infinite && coreInfo.isEmpty)) {
+      coreInfo.infinite = true;
+    }
+
+    if (coreInfo.infinite) {
+      // An infinite canvas is one big page: drop the empty page that
+      // loading adds after a page with something on it.
+      while (coreInfo.pages.length > 1 && coreInfo.pages.last.isEmpty) {
+        coreInfo.pages.removeLast().dispose();
+      }
     }
 
     if (coreInfo.isEmpty) {
@@ -283,6 +307,12 @@ class EditorState extends State<Editor> {
     } else {
       setState(() {});
     }
+
+    if (coreInfo.infinite) {
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => _centerInfiniteView(),
+      );
+    }
   }
 
   void _setState() => setState(() {});
@@ -326,10 +356,199 @@ class EditorState extends State<Editor> {
 
   /// The whiteboard uses wide landscape pages so it fills a tablet screen.
   static final _whiteboardPageSize = EditorPage.normalizePageSize(16, 10);
-  Size get _newPageSize =>
-      _isWhiteboard ? _whiteboardPageSize : EditorPage.defaultSize;
+  Size get _newPageSize => coreInfo.infinite
+      ? _infiniteStartSize
+      : _isWhiteboard
+      ? _whiteboardPageSize
+      : EditorPage.defaultSize;
+
+  /// The first size of an infinite canvas: a few screens of room.
+  static const _infiniteStartSize = Size(3000, 2400);
+
+  /// An infinite canvas keeps at least this much room
+  /// around what you write and what you look at.
+  static const _infiniteMargin = 700.0;
+
+  /// An infinite canvas grows in steps of this size.
+  static const _infiniteGrowStep = 1500.0;
+
+  Timer? _infiniteGrowTimer;
+
+  /// Grows an infinite canvas so [area] (in page coordinates), plus a
+  /// margin, fits on the page. Growing up or left shifts everything
+  /// down/right and moves the view with it, so nothing seems to jump.
+  void _growInfiniteCanvas(Rect area) {
+    if (!coreInfo.infinite || coreInfo.readOnly || coreInfo.pages.isEmpty) {
+      return;
+    }
+    final page = coreInfo.pages.first;
+    final needed = area.inflate(_infiniteMargin);
+
+    double steps(double overflow) => overflow <= 0
+        ? 0
+        : (overflow / _infiniteGrowStep).ceil() * _infiniteGrowStep;
+    final left = steps(-needed.left);
+    final top = steps(-needed.top);
+    final right = steps(needed.right - page.size.width);
+    final bottom = steps(needed.bottom - page.size.height);
+    if (left == 0 && top == 0 && right == 0 && bottom == 0) return;
+
+    final shift = Offset(left, top);
+    if (shift != .zero) {
+      Select.currentSelect.unselect();
+      for (final stroke in page.strokes) {
+        stroke.shift(shift);
+      }
+      for (final image in page.images) {
+        image.dstRect = image.dstRect.shift(shift);
+      }
+      _transformationController.value = _transformationController.value.clone()
+        ..translateByDouble(-shift.dx, -shift.dy, 0, 1);
+    }
+    page.size = Size(
+      page.size.width + left + right,
+      page.size.height + top + bottom,
+    );
+    setState(() {});
+    autosaveAfterDelay();
+  }
+
+  /// The drawn part of an infinite canvas, with some room around it,
+  /// shaped like a page (at most 1.4 times as tall as it is wide).
+  static Rect _infiniteContentArea(EditorPage page) {
+    final bounds = _infiniteContentBounds(page);
+    var area = (bounds ?? (Offset.zero & const Size(800, 560))).inflate(80);
+    if (area.width < 800) {
+      area = Rect.fromCenter(
+        center: area.center,
+        width: 800,
+        height: area.height,
+      );
+    }
+    final height = area.height.clamp(area.width * 0.5, area.width * 1.4);
+    area = Rect.fromLTWH(area.left, area.top, area.width, height);
+    return area.intersect(Offset.zero & page.size);
+  }
+
+  /// The part of the first page that's on screen, in page coordinates.
+  Rect? _visiblePageArea() {
+    if (!mounted || coreInfo.pages.isEmpty) return null;
+    final renderBox = coreInfo.pages.first.renderBox;
+    if (renderBox == null || !renderBox.attached) return null;
+    // The canvas area between the app bar and the toolbar, on screen.
+    final viewport =
+        _canvasGestureDetectorKey.currentContext?.findRenderObject()
+            as RenderBox?;
+    final Rect onScreen;
+    if (viewport != null && viewport.attached && viewport.hasSize) {
+      onScreen = viewport.localToGlobal(Offset.zero) & viewport.size;
+    } else {
+      onScreen = Offset.zero & MediaQuery.sizeOf(context);
+    }
+    return Rect.fromPoints(
+      renderBox.globalToLocal(onScreen.topLeft),
+      renderBox.globalToLocal(onScreen.bottomRight),
+    );
+  }
+
+  /// Where the drawing on an infinite canvas is, or null if it's blank.
+  static Rect? _infiniteContentBounds(EditorPage page) {
+    Rect? bounds;
+    for (final stroke in page.strokes) {
+      final b = stroke.lowQualityPath.getBounds();
+      bounds = bounds?.expandToInclude(b) ?? b;
+    }
+    for (final image in page.images) {
+      bounds = bounds?.expandToInclude(image.dstRect) ?? image.dstRect;
+    }
+    return bounds;
+  }
+
+  /// Opens an infinite canvas looking at the drawing (or its middle if
+  /// it's blank), zoomed out enough to see all of it, down to 30%.
+  void _centerInfiniteView([int attempt = 0, bool scaled = false]) {
+    if (!mounted || !coreInfo.infinite || coreInfo.pages.isEmpty) return;
+    final visible = _visiblePageArea();
+    if (visible == null) {
+      // The page isn't laid out yet: try again next frame.
+      if (attempt < 10) {
+        WidgetsBinding.instance.addPostFrameCallback(
+          (_) => _centerInfiniteView(attempt + 1, scaled),
+        );
+      }
+      return;
+    }
+    final page = coreInfo.pages.first;
+    final content = _infiniteContentBounds(page)?.inflate(120);
+
+    if (!scaled && content != null) {
+      final fit = min(
+        visible.width / content.width,
+        visible.height / content.height,
+      );
+      if (fit < 1) {
+        // Zoom out first; centre on the next frame, once the new
+        // scale is laid out and the visible area can be measured.
+        final scale = fit.clamp(0.3, 1.0);
+        _transformationController.value =
+            _transformationController.value.clone()
+              ..scaleByDouble(scale, scale, 1, 1);
+        WidgetsBinding.instance.addPostFrameCallback(
+          (_) => _centerInfiniteView(0, true),
+        );
+        return;
+      }
+    }
+
+    final target = content?.center ?? (Offset.zero & page.size).center;
+    final delta = visible.center - target;
+    _transformationController.value = _transformationController.value.clone()
+      ..translateByDouble(delta.dx, delta.dy, 0, 1);
+  }
+
+  void _onTransformChangedForInfiniteCanvas() {
+    if (!coreInfo.infinite) return;
+    _infiniteGrowTimer?.cancel();
+    _infiniteGrowTimer = Timer(const Duration(milliseconds: 250), () {
+      if (Pen.currentStroke != null) return; // don't grow mid-stroke
+      final visible = _visiblePageArea();
+      if (visible != null) _growInfiniteCanvas(visible);
+    });
+  }
+
+  /// How wide the side notes space is, compared to the PDF page.
+  static const _sideNotesRatio = 0.6;
+
+  void _setSideNotesWidth(int pageIndex, double width) {
+    if (pageIndex < 0 || pageIndex >= coreInfo.pages.length) return;
+    final page = coreInfo.pages[pageIndex];
+    final pdfWidth = page.size.width - page.sideNotesWidth;
+    page.sideNotesWidth = width;
+    page.size = Size(pdfWidth + width, page.size.height);
+  }
+
+  /// Adds or removes room for notes to the right of the current PDF page.
+  void _toggleSideNotes() {
+    final pageIndex = currentPageIndex;
+    if (pageIndex < 0 || pageIndex >= coreInfo.pages.length) return;
+    final page = coreInfo.pages[pageIndex];
+    final previous = page.sideNotesWidth;
+    final pdfWidth = page.size.width - previous;
+    final next = previous > 0
+        ? 0.0
+        : (pdfWidth * _sideNotesRatio).roundToDouble();
+    setState(() => _setSideNotesWidth(pageIndex, next));
+    history.recordChange(
+      HistoricSideNotesChange(
+        pageIndex: pageIndex,
+        change: Change(previous: previous, current: next),
+      ),
+    );
+    autosaveAfterDelay();
+  }
 
   void createPage(int pageIndex) {
+    if (coreInfo.infinite && coreInfo.pages.isNotEmpty) return;
     while (pageIndex >= coreInfo.pages.length - 1) {
       final page = EditorPage(size: _newPageSize);
       coreInfo.pages.add(page);
@@ -520,6 +739,8 @@ class EditorState extends State<Editor> {
       case (final HistoricPaperChange historic):
         coreInfo.backgroundColor = historic.change.previous.color;
         coreInfo.paperDark = historic.change.previous.dark;
+      case (final HistoricSideNotesChange historic):
+        _setSideNotesWidth(historic.pageIndex, historic.change.previous);
     }
 
     if (historic is! HistoricMove) {
@@ -821,6 +1042,12 @@ class EditorState extends State<Editor> {
         createPage(newStroke.pageIndex);
         page.insertStroke(newStroke);
         history.recordChange(HistoricAdd(strokes: [newStroke], images: []));
+        if (coreInfo.infinite) {
+          final bounds = newStroke.lowQualityPath.getBounds();
+          WidgetsBinding.instance.addPostFrameCallback(
+            (_) => _growInfiniteCanvas(bounds),
+          );
+        }
       } else if (currentTool is Eraser) {
         final erased = (currentTool as Eraser).onDragEnd();
         if (stylusButtonWasPressed || stows.disableEraserAfterUse.value) {
@@ -1108,16 +1335,29 @@ class EditorState extends State<Editor> {
 
     if (!mounted) return;
     final page = coreInfo.pages.first;
-    final previewHeight = page.previewHeight(lineHeight: coreInfo.lineHeight);
-    final thumbnailSize = Size(720, 720 * previewHeight / page.size.width);
-    final thumbnail = await EditorExporter.screenshotPage(
-      coreInfo: coreInfo,
-      pageIndex: 0,
-      rasterizeAllStrokes: true,
-      targetSize: thumbnailSize,
-      cropHeight: previewHeight,
-      pixelRatio: 1,
-    );
+    final ui.Image thumbnail;
+    if (coreInfo.infinite) {
+      // Frame the thumbnail around what's drawn, not the whole canvas.
+      final crop = _infiniteContentArea(page);
+      thumbnail = await EditorExporter.screenshotPage(
+        coreInfo: coreInfo,
+        pageIndex: 0,
+        rasterizeAllStrokes: true,
+        targetSize: Size(720, 720 * crop.height / crop.width),
+        cropRect: crop,
+        pixelRatio: 1,
+      );
+    } else {
+      final previewHeight = page.previewHeight(lineHeight: coreInfo.lineHeight);
+      thumbnail = await EditorExporter.screenshotPage(
+        coreInfo: coreInfo,
+        pageIndex: 0,
+        rasterizeAllStrokes: true,
+        targetSize: Size(720, 720 * previewHeight / page.size.width),
+        cropHeight: previewHeight,
+        pixelRatio: 1,
+      );
+    }
     final thumbnailPng = await thumbnail.toByteData(format: .png);
     final fixedPaper = stows.fixedPaperNotes.value;
     final hasFixedPaper = coreInfo.paperDark != null;
@@ -1538,6 +1778,7 @@ class EditorState extends State<Editor> {
     final Widget canvas = CanvasGestureDetector(
       key: _canvasGestureDetectorKey,
       filePath: coreInfo.filePath,
+      infinite: coreInfo.infinite,
       isDrawGesture: isDrawGesture,
       onInteractionEnd: onInteractionEnd,
       onDrawStart: onDrawStart,
@@ -1564,6 +1805,7 @@ class EditorState extends State<Editor> {
           currentStrokeDetectedShape: null,
           currentSelection: null,
           placeholder: true,
+          infinite: coreInfo.infinite,
           setAsBackground: null,
           currentTool: currentTool,
           currentScale: double.minPositive,
@@ -1903,6 +2145,19 @@ class EditorState extends State<Editor> {
                     isSelected: _sidebarTab == PageSidebarTab.pages,
                     onPressed: () => _toggleSidebar(.pages),
                   ),
+                  if (!coreInfo.infinite &&
+                      coreInfo.pages.isNotEmpty &&
+                      currentPageIndex < coreInfo.pages.length &&
+                      coreInfo.pages[currentPageIndex].backgroundImage != null)
+                    IconButton(
+                      key: const ValueKey('sideNotesButton'),
+                      icon: const Icon(Icons.vertical_split_outlined),
+                      selectedIcon: const Icon(Icons.vertical_split),
+                      tooltip: 'Notes next to this page',
+                      isSelected:
+                          coreInfo.pages[currentPageIndex].sideNotesWidth > 0,
+                      onPressed: _toggleSideNotes,
+                    ),
                   IconButton(
                     key: const ValueKey('paperButton'),
                     icon: const Icon(Icons.palette_outlined),
@@ -2100,6 +2355,7 @@ class EditorState extends State<Editor> {
       },
       currentTool: currentTool,
       currentScale: _transformationController.value.approxScale,
+      infinite: coreInfo.infinite,
     );
   }
 
@@ -2275,6 +2531,10 @@ class EditorState extends State<Editor> {
     _delayedSaveTimer?.cancel();
     _watchServerTimer?.cancel();
     _lastSeenPointerCountTimer?.cancel();
+    _infiniteGrowTimer?.cancel();
+    _transformationController.removeListener(
+      _onTransformChangedForInfiniteCanvas,
+    );
 
     _removeKeybindings();
 

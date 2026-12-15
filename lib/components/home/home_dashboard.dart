@@ -146,6 +146,11 @@ class _QuickActions extends StatelessWidget {
     final actions = <(IconData, String, VoidCallback)>[
       (Icons.edit_outlined, 'New note', () => context.push(RoutePaths.edit)),
       (
+        Icons.all_inclusive,
+        'Canvas',
+        () => context.push(RoutePaths.editInfinite()),
+      ),
+      (
         Icons.article_outlined,
         'Markdown',
         () => context.push(

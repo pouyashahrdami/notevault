@@ -80,6 +80,21 @@ class _NewNoteButtonState extends State<NewNoteButton> {
           },
         ),
         SpeedDialChild(
+          child: const Icon(Icons.all_inclusive),
+          label: 'New infinite canvas',
+          onTap: () async {
+            if (widget.path == null) {
+              context.push(RoutePaths.editInfinite());
+            } else {
+              final newFilePath = await FileManager.newFilePath(
+                '${widget.path}/',
+              );
+              if (!context.mounted) return;
+              context.push(RoutePaths.editInfinite(newFilePath));
+            }
+          },
+        ),
+        SpeedDialChild(
           child: const Icon(Icons.article_outlined),
           label: 'New Markdown note',
           onTap: () {

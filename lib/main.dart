@@ -264,6 +264,7 @@ class const App({super.key}) extends StatefulWidget {
           path: state.uri.queryParameters['path'],
           pdfPath: state.uri.queryParameters['pdfPath'],
           imagePath: state.uri.queryParameters['imagePath'],
+          infinite: state.uri.queryParameters['infinite'] == '1',
         ),
       ),
       GoRoute(

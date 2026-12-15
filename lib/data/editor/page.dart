@@ -31,8 +31,10 @@ class EditorPage extends ChangeNotifier implements HasSize {
     return Size(width * sf, height * sf);
   }
 
+  /// The page size. Only an infinite canvas changes it after creation
+  /// (see `Editor._growInfiniteCanvas`).
   @override
-  final Size size;
+  Size size;
 
   late final CanvasKey innerCanvasKey = CanvasKey();
   RenderBox? _renderBox;
@@ -60,6 +62,13 @@ class EditorPage extends ChangeNotifier implements HasSize {
   final QuillStruct quill;
 
   EditorImage? backgroundImage;
+
+  /// Extra room on the right of a PDF page for your own notes
+  /// ("side notes"), already counted in [size]. 0 if there's none.
+  double sideNotesWidth;
+
+  /// The part of the page the background (PDF) is drawn in.
+  Size get backgroundSize => Size(size.width - sideNotesWidth, size.height);
 
   bool get isEmpty =>
       strokes.isEmpty &&
@@ -118,6 +127,7 @@ class EditorPage extends ChangeNotifier implements HasSize {
     List<EditorImage>? images,
     QuillStruct? quill,
     this.backgroundImage,
+    this.sideNotesWidth = 0,
   }) : assert(
          (size == null) || (width == null && height == null),
          "size and width/height shouldn't both be specified",
@@ -176,6 +186,7 @@ class EditorPage extends ChangeNotifier implements HasSize {
               assetCache: assetCache,
             )
           : null,
+      sideNotesWidth: (json['sn'] as num?)?.toDouble() ?? 0,
     );
   }
 
@@ -189,6 +200,7 @@ class EditorPage extends ChangeNotifier implements HasSize {
     if (!quill.controller.document.isEmpty())
       'q': quill.controller.document.toDelta().toJson(),
     if (backgroundImage != null) 'b': backgroundImage?.toJson(assets),
+    if (sideNotesWidth > 0) 'sn': sideNotesWidth,
   };
 
   /// Compares two strokes by pen type, then highlighter color.
@@ -326,6 +338,7 @@ class EditorPage extends ChangeNotifier implements HasSize {
     images: images ?? this.images,
     quill: quill ?? this.quill,
     backgroundImage: backgroundImage ?? this.backgroundImage,
+    sideNotesWidth: sideNotesWidth,
   );
 
   /// Clones this page for use in a screenshot.

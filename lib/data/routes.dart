@@ -20,6 +20,11 @@ abstract class RoutePaths {
     return '$edit?path=${Uri.encodeQueryComponent(filePath)}';
   }
 
+  /// A new infinite canvas, in [filePath] if given.
+  static String editInfinite([String? filePath]) => filePath == null
+      ? '$edit?infinite=1'
+      : '${editFilePath(filePath)}&infinite=1';
+
   static String markdownFilePath(String filePath) {
     return '$markdown?path=${Uri.encodeQueryComponent(filePath)}';
   }

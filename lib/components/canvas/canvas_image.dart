@@ -18,6 +18,7 @@ class CanvasImage extends StatefulHookWidget {
     required this.pageSize,
     required this.setAsBackground,
     this.isBackground = false,
+    this.backgroundRightInset = 0,
     this.readOnly = false,
     this.selected = false,
     this.invertCanvas,
@@ -30,6 +31,9 @@ class CanvasImage extends StatefulHookWidget {
   final Size pageSize;
   final void Function(EditorImage image)? setAsBackground;
   final bool isBackground;
+
+  /// Room left free on the right of a background image (side notes).
+  final double backgroundRightInset;
   final bool readOnly;
   final bool selected;
 
@@ -240,7 +244,7 @@ class _CanvasImageState extends State<CanvasImage> {
         curve: Curves.fastLinearToSlowEaseIn,
         left: 0,
         top: 0,
-        right: 0,
+        right: widget.backgroundRightInset,
         bottom: 0,
         child: unpositioned,
       );

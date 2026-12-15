@@ -73,6 +73,10 @@ class EditorCoreInfo {
   /// `null` follows the app theme and the "auto invert" setting.
   bool? paperDark;
 
+  /// Whether this note is one endless page that grows as you write or pan
+  /// (an infinite canvas), instead of a stack of fixed-size pages.
+  bool infinite;
+
   /// Whether this note's canvas should be drawn inverted
   /// for the given app [brightness].
   bool shouldInvert(Brightness brightness) =>
@@ -111,6 +115,7 @@ class EditorCoreInfo {
 
   new({required this.filePath, this.readOnlyReason})
     : nextImageId = 0,
+      infinite = false,
       backgroundColor = PaperStyle.byId(stows.lastPaperStyle.value).storedColor,
       paperDark = PaperStyle.byId(stows.lastPaperStyle.value).dark,
       backgroundPattern = stows.lastBackgroundPattern.value,
@@ -125,6 +130,7 @@ class EditorCoreInfo {
     required this.nextImageId,
     this.backgroundColor,
     this.paperDark,
+    this.infinite = false,
     required this.backgroundPattern,
     required this.lineHeight,
     required this.lineThickness,
@@ -191,6 +197,7 @@ class EditorCoreInfo {
         nextImageId: json['ni'] as int? ?? 0,
         backgroundColor: backgroundColor,
         paperDark: json['pd'] as bool?,
+        infinite: json['inf'] as bool? ?? false,
         backgroundPattern: CanvasBackgroundPattern.fromName(
           json['p'] as String?,
         ),
@@ -227,6 +234,7 @@ class EditorCoreInfo {
     required this.filePath,
     required bool onlyFirstPage,
   }) : nextImageId = 0,
+       infinite = false,
        backgroundPattern = .none,
        lineHeight = stows.lastLineHeight.value,
        lineThickness = stows.lastLineThickness.value,
@@ -492,6 +500,7 @@ class EditorCoreInfo {
       'ni': nextImageId,
       'b': backgroundColor?.toARGB32(),
       if (paperDark != null) 'pd': paperDark,
+      if (infinite) 'inf': true,
       'p': backgroundPattern.name,
       'l': lineHeight,
       'lt': lineThickness,
@@ -565,6 +574,7 @@ class EditorCoreInfo {
       nextImageId: nextImageId ?? this.nextImageId,
       backgroundColor: backgroundColor ?? this.backgroundColor,
       paperDark: paperDark,
+      infinite: infinite,
       backgroundPattern: backgroundPattern ?? this.backgroundPattern,
       lineHeight: lineHeight ?? this.lineHeight,
       lineThickness: lineThickness ?? this.lineThickness,

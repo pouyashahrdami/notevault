@@ -160,11 +160,27 @@ class _InnerCanvasState extends State<InnerCanvas> {
                   CanvasImage(
                     filePath: widget.coreInfo.filePath,
                     image: page.backgroundImage!,
-                    pageSize: Size(widget.width, widget.height),
+                    pageSize: Size(
+                      widget.width - page.sideNotesWidth,
+                      widget.height,
+                    ),
                     setAsBackground: null,
                     isBackground: true,
+                    backgroundRightInset: page.sideNotesWidth,
                     readOnly: true,
                     invertCanvas: invert,
+                  ),
+                if (page.sideNotesWidth > 0)
+                  Positioned(
+                    left: widget.width - page.sideNotesWidth,
+                    top: 0,
+                    bottom: 0,
+                    width: 2,
+                    child: IgnorePointer(
+                      child: ColoredBox(
+                        color: Colors.black.withValues(alpha: 0.12),
+                      ),
+                    ),
                   ),
                 Positioned(
                   top: 0,

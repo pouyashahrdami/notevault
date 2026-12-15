@@ -273,6 +273,16 @@ class const HistoricPaperChange({
   HistoricPaperChange reverse() => .new(change: change.reverse());
 }
 
+/// A page's side notes space (room for notes next to a PDF) changed.
+class const HistoricSideNotesChange({
+  required final int pageIndex,
+  required final Change<double> change,
+}) extends Historic {
+  @override
+  HistoricSideNotesChange reverse() =>
+      .new(pageIndex: pageIndex, change: change.reverse());
+}
+
 /// A page's background pattern was changed.
 class const HistoricBackgroundPatternChange({
   required final int pageIndex,
