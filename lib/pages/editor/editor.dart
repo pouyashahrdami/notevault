@@ -288,7 +288,7 @@ class EditorState extends State<Editor> {
       }
     }
 
-    if (currentTool == Tool.textEditing) {
+    if (currentTool == Tool.textEditing && !_readMode) {
       int pageIndex;
       if (coreInfo.initialPageIndex != null) {
         pageIndex = coreInfo.initialPageIndex!;
@@ -369,7 +369,15 @@ class EditorState extends State<Editor> {
       coreInfo.pages.any((page) => page.backgroundImage is PdfEditorImage);
 
   void _setReadMode(bool readMode) {
-    if (readMode) Select.currentSelect.unselect();
+    if (readMode) {
+      Select.currentSelect.unselect();
+      for (final page in coreInfo.pages) {
+        page.quill.focusNode.unfocus();
+      }
+    } else if (currentTool == Tool.textEditing) {
+      // "Write" means the pen, not the text box.
+      currentTool = Pen.currentPen;
+    }
     setState(() => _readMode = readMode);
   }
 
@@ -1814,7 +1822,7 @@ class EditorState extends State<Editor> {
       pages: coreInfo.pages,
       initialPageIndex: coreInfo.initialPageIndex,
       pageBuilder: pageBuilder,
-      isTextEditing: () => currentTool == Tool.textEditing,
+      isTextEditing: () => currentTool == Tool.textEditing && !_readMode,
       placeholderPageBuilder: (BuildContext context, int pageIndex) {
         return Canvas(
           path: coreInfo.filePath,
@@ -2363,7 +2371,7 @@ class EditorState extends State<Editor> {
       path: coreInfo.filePath,
       page: page,
       pageIndex: pageIndex,
-      textEditing: currentTool == Tool.textEditing,
+      textEditing: currentTool == Tool.textEditing && !_readMode,
       coreInfo: coreInfo,
       currentStroke: currentStroke,
       currentStrokeDetectedShape:
