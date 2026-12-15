@@ -76,19 +76,14 @@ class _MarkdownEditorPageState extends State<MarkdownEditorPage>
         // Don't create files for notes that were never written in
         _lastSaved = text;
       } else {
-        await FileManager.writeFile(
-          _path,
-          utf8.encode(text),
-          awaitWrite: true,
-        );
+        await FileManager.writeFile(_path, utf8.encode(text), awaitWrite: true);
         _lastSaved = text;
       }
       if (mounted) setState(() => _dirty = _controller.text != _lastSaved);
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Could not save: $e')));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('Could not save: $e')));
       }
     } finally {
       _saving = false;
@@ -154,12 +149,14 @@ class _MarkdownEditorPageState extends State<MarkdownEditorPage>
     final lines = text.substring(lineStart, lineEnd).split('\n');
     final allHave = lines.every((l) => l.startsWith(prefix));
     final headingRe = RegExp(r'^#{1,6} ');
-    final changed = lines.map((l) {
-      if (allHave) return l.substring(prefix.length);
-      // Replace an existing heading level instead of stacking them
-      if (prefix.startsWith('#')) l = l.replaceFirst(headingRe, '');
-      return '$prefix$l';
-    }).join('\n');
+    final changed = lines
+        .map((l) {
+          if (allHave) return l.substring(prefix.length);
+          // Replace an existing heading level instead of stacking them
+          if (prefix.startsWith('#')) l = l.replaceFirst(headingRe, '');
+          return '$prefix$l';
+        })
+        .join('\n');
 
     final newText = text.replaceRange(lineStart, lineEnd, changed);
     final delta = changed.length - (lineEnd - lineStart);
@@ -195,9 +192,8 @@ class _MarkdownEditorPageState extends State<MarkdownEditorPage>
     final text = newValue.text;
     final prevLineStart = text.lastIndexOf('\n', pos - 2) + 1;
     final prevLine = text.substring(prevLineStart, pos - 1);
-    final m = RegExp(
-      r'^(\s*)([-*+] \[[ xX]\] |[-*+] |(\d+)\. |> )(.*)$',
-    ).firstMatch(prevLine);
+    final m = RegExp(r'^(\s*)([-*+] \[[ xX]\] |[-*+] |(\d+)\. |> )(.*)$')
+        .firstMatch(prevLine);
     if (m == null) return newValue;
 
     if (m.group(4)!.trim().isEmpty) {
@@ -211,7 +207,8 @@ class _MarkdownEditorPageState extends State<MarkdownEditorPage>
 
     var marker = m.group(2)!;
     if (m.group(3) != null) marker = '${int.parse(m.group(3)!) + 1}. ';
-    if (marker.contains('[')) marker = marker.replaceFirst(RegExp(r'\[[xX]\]'), '[ ]');
+    if (marker.contains('['))
+      marker = marker.replaceFirst(RegExp(r'\[[xX]\]'), '[ ]');
     final insert = '${m.group(1)}$marker';
     return TextEditingValue(
       text: text.replaceRange(pos, pos, insert),
@@ -650,11 +647,8 @@ class _ToolButton extends StatelessWidget {
   final VoidCallback onPressed;
 
   @override
-  Widget build(BuildContext context) => IconButton(
-    tooltip: tooltip,
-    icon: Icon(icon),
-    onPressed: onPressed,
-  );
+  Widget build(BuildContext context) =>
+      IconButton(tooltip: tooltip, icon: Icon(icon), onPressed: onPressed);
 }
 
 class _ToolDivider extends StatelessWidget {

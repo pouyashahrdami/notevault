@@ -79,7 +79,8 @@ class DriveStore {
     }
   }
 
-  static String _q(String s) => s.replaceAll(r'\', r'\\').replaceAll("'", r"\'");
+  static String _q(String s) =>
+      s.replaceAll(r'\', r'\\').replaceAll("'", r"\'");
 
   Future<String> _rootId(drive.DriveApi api) async {
     final cached = _folderIds[''];
@@ -129,7 +130,11 @@ class DriveStore {
         final id =
             list.files?.firstOrNull?.id ??
             (await api.files.create(
-              drive.File(name: name, mimeType: _folderMime, parents: [parentId]),
+              drive.File(
+                name: name,
+                mimeType: _folderMime,
+                parents: [parentId],
+              ),
               $fields: 'id',
             )).id!;
         return _folderIds[dirPath] = id;
@@ -166,7 +171,8 @@ class DriveStore {
       if (pathCache.containsKey(id)) return pathCache[id];
       final f = byId[id];
       final parent = f?.parents?.firstOrNull;
-      if (f == null || parent == null || depth > 64) return pathCache[id] = null;
+      if (f == null || parent == null || depth > 64)
+        return pathCache[id] = null;
       final parentPath = pathOf(parent, depth + 1);
       return pathCache[id] = parentPath == null
           ? null
@@ -190,9 +196,7 @@ class DriveStore {
       // If two devices raced and made duplicates, keep the newest.
       final existing = files[path];
       if (existing == null ||
-          (remote.lastModified?.isAfter(
-                existing.lastModified ?? DateTime(0),
-              ) ??
+          (remote.lastModified?.isAfter(existing.lastModified ?? DateTime(0)) ??
               false)) {
         files[path] = remote;
       }
@@ -205,12 +209,10 @@ class DriveStore {
   });
 
   Future<Uint8List> download(DriveRemoteFile file) => _withApi((api) async {
-    final media =
-        await api.files.get(
-              file.id,
-              downloadOptions: drive.DownloadOptions.fullMedia,
-            )
-            as drive.Media;
+    final media = await api.files.get(
+      file.id,
+      downloadOptions: drive.DownloadOptions.fullMedia,
+    ) as drive.Media;
     final builder = BytesBuilder(copy: false);
     await for (final chunk in media.stream) {
       builder.add(chunk);
@@ -279,10 +281,7 @@ class DriveStore {
   Future<(int used, int? limit)> storageQuota() => _withApi((api) async {
     final about = await api.about.get($fields: 'storageQuota');
     final q = about.storageQuota;
-    return (
-      int.tryParse(q?.usage ?? '') ?? 0,
-      int.tryParse(q?.limit ?? ''),
-    );
+    return (int.tryParse(q?.usage ?? '') ?? 0, int.tryParse(q?.limit ?? ''));
   });
 
   static String mimeTypeFor(String name) {

@@ -25,7 +25,8 @@ abstract class RoutePaths {
   }
 
   /// Opens a note in the right editor for its type.
-  static String openNote(String filePath) => filePath.toLowerCase().endsWith('.md')
+  static String openNote(String filePath) =>
+      filePath.toLowerCase().endsWith('.md')
       ? markdownFilePath(filePath)
       : editFilePath(filePath);
 

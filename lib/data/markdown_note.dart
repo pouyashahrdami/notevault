@@ -10,8 +10,7 @@ import 'package:saber/pages/editor/editor.dart';
 abstract final class MarkdownNote {
   static const extension = '.md';
 
-  static bool isMarkdown(String path) =>
-      path.toLowerCase().endsWith(extension);
+  static bool isMarkdown(String path) => path.toLowerCase().endsWith(extension);
 
   /// The extension to append to a note path to get its file path.
   static String fileExtensionFor(String notePath) =>

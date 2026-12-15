@@ -282,8 +282,14 @@ class const App({super.key}) extends StatefulWidget {
     final filePath = file.value;
     if (filePath == null) return;
     if (file.type == SharedMediaType.IMAGE ||
-        const {'.png', '.jpg', '.jpeg', '.webp', '.gif', '.heic'}
-            .contains(p.extension(filePath).toLowerCase())) {
+        const {
+          '.png',
+          '.jpg',
+          '.jpeg',
+          '.webp',
+          '.gif',
+          '.heic',
+        }.contains(p.extension(filePath).toLowerCase())) {
       // e.g. a NotebookLM screenshot: open it in a new note to annotate
       final newPath = await FileManager.newFilePath('/');
       _router.push(RoutePaths.editImportImage(newPath, filePath));

@@ -92,7 +92,11 @@ abstract final class NoteSearch {
 
   /// About [radius] characters either side of the first matching word,
   /// on one line. Null when no word is found in [text].
-  static String? snippetFor(String text, List<String> words, {int radius = 60}) {
+  static String? snippetFor(
+    String text,
+    List<String> words, {
+    int radius = 60,
+  }) {
     final lower = text.toLowerCase();
     var index = -1;
     for (final w in words) {

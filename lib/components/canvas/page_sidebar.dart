@@ -489,9 +489,7 @@ class _PageSearchState extends State<_PageSearch> {
                   icon: const Icon(Icons.keyboard_arrow_up),
                   onPressed: hits.isEmpty
                       ? null
-                      : () => _openHit(
-                          ((selectedHit ?? 0) - 1) % hits.length,
-                        ),
+                      : () => _openHit(((selectedHit ?? 0) - 1) % hits.length),
                 ),
                 IconButton(
                   visualDensity: VisualDensity.compact,

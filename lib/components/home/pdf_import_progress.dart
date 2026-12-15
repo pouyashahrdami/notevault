@@ -1,4 +1,6 @@
+import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:saber/data/pdf_import.dart';
 
 typedef PdfImportProgressCallback = void Function(
   int done,
@@ -73,4 +75,27 @@ Future<int?> runPdfImportWithProgress(
     );
   }
   return count;
+}
+
+/// Lets the user pick PDFs and imports them all into [parentDir]
+/// (which must start and end with a slash).
+Future<void> pickAndImportPdfs(BuildContext context, String parentDir) async {
+  final files = await FilePicker.pickFiles(
+    type: FileType.custom,
+    allowedExtensions: ['pdf'],
+  );
+  final paths = [
+    for (final file in files)
+      if (file.path != null) file.path!,
+  ];
+  if (paths.isEmpty || !context.mounted) return;
+  await runPdfImportWithProgress(context, (onProgress) async {
+    var count = 0;
+    for (final (i, path) in paths.indexed) {
+      onProgress(i, paths.length, path.split('/').last);
+      if (await PdfImport.importPdf(path, parentDir) != null) count++;
+    }
+    onProgress(paths.length, paths.length, '');
+    return count;
+  });
 }

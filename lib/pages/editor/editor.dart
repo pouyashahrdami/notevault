@@ -57,13 +57,7 @@ import 'package:super_clipboard/super_clipboard.dart';
 class const _PhotoInfo(final Uint8List bytes, final String extension);
 
 class Editor extends StatefulWidget {
-  new({
-    super.key,
-    String? path,
-    this.customTitle,
-    this.pdfPath,
-    this.imagePath,
-  })
+  new({super.key, String? path, this.customTitle, this.pdfPath, this.imagePath})
     : initialPath = path != null
           ? Future.value(path)
           : FileManager.newFilePath('/'),
@@ -1127,7 +1121,8 @@ class EditorState extends State<Editor> {
     final thumbnailPng = await thumbnail.toByteData(format: .png);
     final fixedPaper = stows.fixedPaperNotes.value;
     final hasFixedPaper = coreInfo.paperDark != null;
-    final notePath = coreInfo.filePath; // without extension, like the home screen
+    final notePath =
+        coreInfo.filePath; // without extension, like the home screen
     if (hasFixedPaper != fixedPaper.contains(notePath)) {
       stows.fixedPaperNotes.value = hasFixedPaper
           ? [...fixedPaper, notePath]
@@ -1987,7 +1982,10 @@ class EditorState extends State<Editor> {
           HistoricPaperChange(
             change: Change(
               previous: previous,
-              current: (color: coreInfo.backgroundColor, dark: coreInfo.paperDark),
+              current: (
+                color: coreInfo.backgroundColor,
+                dark: coreInfo.paperDark,
+              ),
             ),
           ),
         );

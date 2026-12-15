@@ -142,7 +142,6 @@ class _SettingsPageState extends State<SettingsPage> {
     platform = Theme.of(context).platform;
     final cupertino = platform.isCupertino;
 
-
     final materialIcon = switch (defaultTargetPlatform) {
       .windows => FontAwesomeIcons.windows,
       _ => Icons.android,

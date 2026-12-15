@@ -53,9 +53,7 @@ abstract final class GDriveAuth {
   /// Returns the signed-in email.
   static Future<String> signIn() async {
     await ensureInitialized();
-    final account = await GoogleSignIn.instance.authenticate(
-      scopeHint: scopes,
-    );
+    final account = await GoogleSignIn.instance.authenticate(scopeHint: scopes);
     final authz = await account.authorizationClient.authorizeScopes(scopes);
     _account = account;
     _setToken(authz.accessToken);
@@ -94,9 +92,10 @@ abstract final class GDriveAuth {
 
     GoogleSignInClientAuthorization? authz;
     try {
-      authz = await (_account?.authorizationClient ??
-              GoogleSignIn.instance.authorizationClient)
-          .authorizationForScopes(scopes);
+      authz =
+          await (_account?.authorizationClient ??
+                  GoogleSignIn.instance.authorizationClient)
+              .authorizationForScopes(scopes);
       if (authz == null) {
         // iOS/macOS need a restored user before authorizing.
         _account ??= await GoogleSignIn.instance
@@ -134,8 +133,7 @@ abstract final class GDriveAuth {
 
     final token = await _getAccessToken();
     if (token == null) return null;
-    return GoogleSignInClientAuthorization(
-      accessToken: token,
-    ).authClient(scopes: scopes);
+    return GoogleSignInClientAuthorization(accessToken: token)
+        .authClient(scopes: scopes);
   }
 }

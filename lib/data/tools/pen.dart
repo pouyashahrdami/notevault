@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:perfect_freehand/perfect_freehand.dart';
@@ -93,7 +95,19 @@ class Pen extends Tool {
   }
 
   void onDragUpdate(Offset position, double? pressure) {
-    currentStroke?.addPoint(position, pressure);
+    currentStroke?.addPoint(position, applyPressureCurve(pressure));
+  }
+
+  /// Exponents for [Stroke] pressure, by [stows.pressureCurve].
+  /// Below 1, a light touch already gives a full line (soft);
+  /// above 1, you need to press harder for a thick line (firm).
+  static const pressureCurves = {'soft': 0.6, 'normal': 1.0, 'firm': 1.7};
+
+  static double? applyPressureCurve(double? pressure) {
+    if (pressure == null) return null;
+    final exponent = pressureCurves[stows.pressureCurve.value] ?? 1.0;
+    if (exponent == 1.0) return pressure;
+    return pow(pressure.clamp(0.0, 1.0), exponent).toDouble();
   }
 
   Stroke? onDragEnd() {

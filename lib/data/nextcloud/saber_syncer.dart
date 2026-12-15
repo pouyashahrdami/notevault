@@ -264,14 +264,11 @@ class SaberSyncFile extends AbstractSyncFile<File, DriveRemoteFile> {
 
   late String remotePath;
 
-  new({
-    required super.remoteFile,
-    String? remotePath,
-    required super.localFile,
-  }) : assert(
-         remotePath != null || remoteFile != null,
-         'At least one of remotePath or remoteFile must be provided',
-       ) {
+  new({required super.remoteFile, String? remotePath, required super.localFile})
+    : assert(
+        remotePath != null || remoteFile != null,
+        'At least one of remotePath or remoteFile must be provided',
+      ) {
     this.remotePath = remotePath ?? remoteFile!.path;
   }
 

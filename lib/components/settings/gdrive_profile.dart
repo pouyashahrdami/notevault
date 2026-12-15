@@ -34,14 +34,15 @@ class GoogleDriveProfile extends HookWidget {
     }, [email]);
 
     void showMessage(String message) {
-      ScaffoldMessenger.maybeOf(
-        context,
-      )?.showSnackBar(SnackBar(content: Text(message)));
+      ScaffoldMessenger.maybeOf(context)
+          ?.showSnackBar(SnackBar(content: Text(message)));
     }
 
     Future<void> signIn() async {
       if (!GDriveAuth.isSupported) {
-        return showMessage('Google Drive sync works on Android, iOS and macOS.');
+        return showMessage(
+          'Google Drive sync works on Android, iOS and macOS.',
+        );
       }
       if (!GDriveAuth.isConfigured) {
         return showMessage(

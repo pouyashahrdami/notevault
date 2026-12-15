@@ -70,11 +70,7 @@ class Stows {
 
   /// The Google account email used for Google Drive sync.
   /// Empty when signed out.
-  final gdriveEmail = PlainStow(
-    'gdriveEmail',
-    '',
-    volatile: !_isOnMainIsolate,
-  );
+  final gdriveEmail = PlainStow('gdriveEmail', '', volatile: !_isOnMainIsolate);
   final gdriveName = PlainStow('gdriveName', '', volatile: !_isOnMainIsolate);
 
   /// Whether the user is signed in to Google Drive sync.
@@ -311,6 +307,7 @@ class Stows {
   );
   static const defaultLineHeight = 40;
   static const defaultLineThickness = 3;
+
   /// Id of the paper style (see PaperStyle) used for new notes.
   final lastPaperStyle = PlainStow(
     'lastPaperStyle',
@@ -355,8 +352,15 @@ class Stows {
     codec: SortMetric.codec,
     volatile: !_isOnMainIsolate,
   );
+
   /// Notes with a fixed paper colour. Their thumbnails already show
   /// the real paper, so the home screen must not invert them.
+  /// How the stylus pressure maps to line width: 'soft', 'normal' or 'firm'.
+  final pressureCurve = PlainStow(
+    'pressureCurve',
+    'normal',
+    volatile: !_isOnMainIsolate,
+  );
   final fixedPaperNotes = PlainStow(
     'fixedPaperNotes',
     <String>[],

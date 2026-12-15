@@ -7,6 +7,7 @@ import 'package:logging/logging.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:saber/components/home/delete_note_button.dart';
 import 'package:saber/components/home/export_note_button.dart';
+import 'package:saber/components/home/home_dashboard.dart';
 import 'package:saber/components/home/home_layout_button.dart';
 import 'package:saber/components/home/masonry_files.dart';
 import 'package:saber/components/home/move_note_button.dart';
@@ -147,6 +148,7 @@ class _RecentPageState extends State<RecentPage> {
           if (failed) ...[
             const SliverSafeArea(sliver: SliverToBoxAdapter(child: Welcome())),
           ] else ...[
+            SliverToBoxAdapter(child: HomeDashboard(recentFiles: filePaths)),
             SliverSafeArea(
               minimum: const .only(
                 // Allow space for the FloatingActionButton
