@@ -143,7 +143,6 @@ class _SettingsPageState extends State<SettingsPage> {
     platform = Theme.of(context).platform;
     final cupertino = platform.isCupertino;
 
-    final requiresManualUpdates = FlavorConfig.appStore.isEmpty;
 
     final materialIcon = switch (defaultTargetPlatform) {
       .windows => FontAwesomeIcons.windows,
@@ -571,9 +570,7 @@ class _SettingsPageState extends State<SettingsPage> {
                       }
                     },
                   ),
-                if (requiresManualUpdates ||
-                    stows.shouldCheckForUpdates.value !=
-                        stows.shouldCheckForUpdates.defaultValue) ...[
+                if (stows.shouldCheckForUpdates.value) ...[
                   SettingsSwitch(
                     title: t.settings.prefLabels.shouldCheckForUpdates,
                     icon: Icons.system_update,
@@ -594,13 +591,6 @@ class _SettingsPageState extends State<SettingsPage> {
                     ),
                   ),
                 ],
-                SettingsSwitch(
-                  title: t.settings.prefLabels.allowInsecureConnections,
-                  subtitle:
-                      t.settings.prefDescriptions.allowInsecureConnections,
-                  icon: Icons.private_connectivity,
-                  pref: stows.allowInsecureConnections,
-                ),
                 SettingsButton(
                   title: t.logs.viewLogs,
                   subtitle: t.logs.debuggingInfo,

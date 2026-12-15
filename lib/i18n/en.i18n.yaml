@@ -20,7 +20,7 @@ home:
   create:
     newNote: New note
     importNote: Import note
-  welcome: Welcome to Saber
+  welcome: Welcome to NoteVault
   invalidFormat: The file you selected is not supported. Please select an sbn, sbn2, sba, or pdf file.
   noFiles: No files found
   noPreviewAvailable: No preview available
@@ -106,7 +106,7 @@ settings:
     layoutSize: Layout type
     customAccentColor: Custom accent color
     hyperlegibleFont: Atkinson Hyperlegible font
-    shouldCheckForUpdates: Check for Saber updates
+    shouldCheckForUpdates: Check for updates
     shouldAlwaysAlertForUpdates: Faster updates
     allowInsecureConnections: Allow insecure connections
     editorToolbarAlignment: Toolbar position
@@ -125,7 +125,7 @@ settings:
     autosave: Auto-save
     shapeRecognitionDelay: Shape recognition delay
     autoStraightenLines: Auto straighten lines
-    customDataDir: Custom Saber folder
+    customDataDir: Custom NoteVault folder
     sentry: Error reporting
   prefDescriptions:
     hyperlegibleFont: Increases legibility for users with low vision
@@ -170,7 +170,7 @@ settings:
     title: Reset this setting?
     button: Reset
   resyncEverything: Resync everything
-  openDataDir: Open Saber folder
+  openDataDir: Open NoteVault folder
   customDataDir:
     cancel: Cancel
     select: Select
@@ -256,6 +256,7 @@ profile:
       If you are using a third party server, there might not be an option to delete your account: you'll need to consult the server's privacy policy for more information.
 appInfo:
   licenseNotice: |-
+    NoteVault is a modified version of Saber (GPL-3.0).
     Saber  Copyright © 2022-$buildYear  Adil Hanney
     This program comes with absolutely no warranty. This is free software, and you are welcome to redistribute it under certain conditions.
   debug: DEBUG
@@ -363,7 +364,7 @@ editor:
     watchingServer: You are currently watching for updates on the server. Editing is disabled in this mode.
     corrupted: Failed to load note. It may be corrupted or still being downloaded.
   versionTooNew:
-    title: This note was edited using a newer version of Saber
+    title: This note was edited using a newer version of NoteVault
     subtitle: Editing this note may result in some information being lost. Do you want to ignore this and edit it anyway?
     allowEditing: Allow editing
   quill:
