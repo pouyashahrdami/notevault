@@ -20,7 +20,8 @@ abstract final class GDriveConfig {
     defaultValue: _appleClientId,
   );
 
-  static const _serverClientId = '';
+  static const _serverClientId =
+      '861173405736-29qk5op3uu1flqkq54da7qrc37bn4r6f.apps.googleusercontent.com';
   static const _appleClientId = '';
 
   /// The folder in the user's Drive that holds all synced notes.
