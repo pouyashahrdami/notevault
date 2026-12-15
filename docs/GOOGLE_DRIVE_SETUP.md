@@ -35,3 +35,12 @@ My Drive/NoteVault/
   Books/Clean Code.sbn2.0      ← attached PDF / image assets
   Coding/Dart notes.md         ← Markdown note, readable by anything
 ```
+
+## Current setup (done 2026-12-15)
+
+- Google Cloud project: **NoteVault** (`notevault-517821`), Drive API enabled.
+- Google Auth Platform: External, **In production**, scope `drive.file` only (non-sensitive, no verification needed).
+- Home page / privacy / terms: https://pouyashahrdami.github.io/notevault/ (served from the `gh-pages` branch).
+- Web client ID (used as `serverClientId`) is in `lib/data/gdrive/gdrive_config.dart`.
+- Android client: package `com.pouyashahrdami.notevault`, SHA-1 of `~/.android-keys/notevault.jks`.
+- No iOS client yet.
