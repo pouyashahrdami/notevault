@@ -37,6 +37,7 @@ class CanvasGestureDetector extends StatefulWidget {
     required this.placeholderPageBuilder,
     required this.isTextEditing,
     this.infinite = false,
+    this.readMode = false,
     TransformationController? transformationController,
   }) : _transformationController =
            transformationController ?? TransformationController();
@@ -45,6 +46,9 @@ class CanvasGestureDetector extends StatefulWidget {
 
   /// Whether the note is an infinite canvas: free panning in every
   /// direction, more zoom out, and the page shown at its real size.
+  /// Reading only: nothing draws, every touch scrolls.
+  final bool readMode;
+
   final bool infinite;
 
   /// How far an infinite canvas can zoom out.
@@ -506,7 +510,8 @@ class CanvasGestureDetectorState extends State<CanvasGestureDetector> {
                           ? CanvasGestureDetector.kInfiniteMinScale
                           : CanvasGestureDetector.kMinScale),
                   maxScale: zoomLockedValue ?? CanvasGestureDetector.kMaxScale,
-                  panEnabled: !singleFingerPanLock,
+                  // In read mode one finger always scrolls.
+                  panEnabled: widget.readMode || !singleFingerPanLock,
                   panAxis: axisAlignedPanLock ? .aligned : .free,
 
                   // Smoother scrolling fling gesture than the default

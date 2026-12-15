@@ -251,6 +251,12 @@ class EditorState extends State<Editor> {
       coreInfo.infinite = true;
     }
 
+    _readMode =
+        !coreInfo.infinite &&
+        !coreInfo.readOnly &&
+        _hasPdf &&
+        stows.pdfOpenInReadMode.value;
+
     if (coreInfo.infinite) {
       // An infinite canvas is one big page: drop the empty page that
       // loading adds after a page with something on it.
@@ -353,6 +359,19 @@ class EditorState extends State<Editor> {
   });
 
   bool get _isWhiteboard => coreInfo.filePath == Whiteboard.filePath;
+
+  /// Reading only: drawing is off and the toolbar is hidden, so a finger
+  /// or the pen just scrolls. PDFs open like this (see
+  /// [stows.pdfOpenInReadMode]); the Write button turns it off.
+  var _readMode = false;
+
+  bool get _hasPdf =>
+      coreInfo.pages.any((page) => page.backgroundImage is PdfEditorImage);
+
+  void _setReadMode(bool readMode) {
+    if (readMode) Select.currentSelect.unselect();
+    setState(() => _readMode = readMode);
+  }
 
   /// The whiteboard uses wide landscape pages so it fills a tablet screen.
   static final _whiteboardPageSize = EditorPage.normalizePageSize(16, 10);
@@ -809,6 +828,7 @@ class EditorState extends State<Editor> {
     }
 
     if (currentTool == Tool.textEditing) return false;
+    if (_readMode) return false;
 
     if (!stows.editorFingerDrawing.value &&
         currentPointerKind != .stylus &&
@@ -1779,6 +1799,7 @@ class EditorState extends State<Editor> {
       key: _canvasGestureDetectorKey,
       filePath: coreInfo.filePath,
       infinite: coreInfo.infinite,
+      readMode: _readMode,
       isDrawGesture: isDrawGesture,
       onInteractionEnd: onInteractionEnd,
       onDrawStart: onDrawStart,
@@ -1824,8 +1845,9 @@ class EditorState extends State<Editor> {
     final Widget toolbar = Collapsible(
       axis: isToolbarVertical ? .horizontal : .vertical,
       collapsed:
-          DynamicMaterialApp.isFullscreen &&
-          !stows.editorToolbarShowInFullscreen.value,
+          _readMode ||
+          (DynamicMaterialApp.isFullscreen &&
+              !stows.editorToolbarShowInFullscreen.value),
       maintainState: true,
       child: SafeArea(
         bottom: stows.editorToolbarAlignment.value != .up,
@@ -2096,6 +2118,15 @@ class EditorState extends State<Editor> {
                   triggerSave: saveToFile,
                 ),
                 actions: [
+                  if (!coreInfo.readOnly && !coreInfo.infinite)
+                    IconButton(
+                      key: const ValueKey('readModeButton'),
+                      icon: const Icon(Icons.chrome_reader_mode_outlined),
+                      selectedIcon: const Icon(Icons.chrome_reader_mode),
+                      tooltip: _readMode ? 'Stop reading' : 'Read mode',
+                      isSelected: _readMode,
+                      onPressed: () => _setReadMode(!_readMode),
+                    ),
                   IconButton(
                     icon: const AdaptiveIcon(
                       icon: Icons.insert_page_break,
@@ -2182,9 +2213,15 @@ class EditorState extends State<Editor> {
                 ],
               ),
         body: body,
-        floatingActionButton:
-            (DynamicMaterialApp.isFullscreen &&
-                !stows.editorToolbarShowInFullscreen.value)
+        floatingActionButton: _readMode
+            ? FloatingActionButton.extended(
+                key: const ValueKey('writeButton'),
+                onPressed: () => _setReadMode(false),
+                icon: const Icon(Icons.edit_outlined),
+                label: const Text('Write'),
+              )
+            : (DynamicMaterialApp.isFullscreen &&
+                  !stows.editorToolbarShowInFullscreen.value)
             ? FloatingActionButton(
                 shape: platform.isCupertino ? const CircleBorder() : null,
                 onPressed: () {

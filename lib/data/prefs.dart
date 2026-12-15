@@ -361,6 +361,14 @@ class Stows {
     'normal',
     volatile: !_isOnMainIsolate,
   );
+
+  /// Open PDFs for reading: drawing off and toolbar hidden, so a finger
+  /// or the pen just scrolls. Tap Write to annotate.
+  final pdfOpenInReadMode = PlainStow(
+    'pdfOpenInReadMode',
+    true,
+    volatile: !_isOnMainIsolate,
+  );
   final fixedPaperNotes = PlainStow(
     'fixedPaperNotes',
     <String>[],

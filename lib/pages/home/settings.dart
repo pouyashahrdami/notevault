@@ -448,6 +448,11 @@ class _SettingsPageState extends State<SettingsPage> {
                   afterChange: (_) => setState(() {}),
                 ),
                 SettingsSwitch(
+                  title: 'Open PDFs in read mode',
+                  icon: Icons.chrome_reader_mode_outlined,
+                  pref: stows.pdfOpenInReadMode,
+                ),
+                SettingsSwitch(
                   title: t.settings.prefLabels.editorToolbarShowInFullscreen,
                   icon: cupertino
                       ? CupertinoIcons.fullscreen
