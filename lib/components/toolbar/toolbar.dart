@@ -51,9 +51,14 @@ class Toolbar extends StatefulWidget {
     required this.exportAsSba,
     required this.exportAsPdf,
     required this.exportAsPng,
+    this.invert,
   });
 
   final bool readOnly;
+
+  /// Whether the canvas is drawn inverted (dark paper).
+  /// Null follows the app theme and the auto-invert setting.
+  final bool? invert;
 
   final ValueChanged<Tool> setTool;
   final Tool currentTool;
@@ -176,7 +181,8 @@ class _ToolbarState extends State<Toolbar> {
     final colorScheme = ColorScheme.of(context);
 
     final brightness = Theme.brightnessOf(context);
-    final invert = stows.editorAutoInvert.value && brightness == .dark;
+    final invert =
+        widget.invert ?? (stows.editorAutoInvert.value && brightness == .dark);
 
     final isToolbarVertical =
         stows.editorToolbarAlignment.value == .left ||

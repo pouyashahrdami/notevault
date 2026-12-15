@@ -20,6 +20,7 @@ class CanvasImage extends StatefulHookWidget {
     this.isBackground = false,
     this.readOnly = false,
     this.selected = false,
+    this.invertCanvas,
   }) : super(key: Key('CanvasImage$filePath/${image.id}'));
 
   /// The path to the note that this image is in.
@@ -31,6 +32,10 @@ class CanvasImage extends StatefulHookWidget {
   final bool isBackground;
   final bool readOnly;
   final bool selected;
+
+  /// Whether the note's canvas is drawn inverted (dark paper).
+  /// Null falls back to the app theme.
+  final bool? invertCanvas;
 
   /// When notified, all [CanvasImages] will have their [active] property set to false.
   static var activeListener = ChangeNotifier();
@@ -100,11 +105,17 @@ class _CanvasImageState extends State<CanvasImage> {
     useListenable(widget.image);
     if (widget.readOnly) active = false;
 
-    final currentBrightness = widget.image.invertible
+    final invertCanvas = widget.invertCanvas;
+    final currentBrightness = !widget.image.invertible
+        ? Brightness.light
+        : invertCanvas == null
         ? Theme.brightnessOf(context)
+        : invertCanvas
+        ? Brightness.dark
         : Brightness.light;
 
-    if (stows.editorAutoInvert.value && currentBrightness != imageBrightness) {
+    if ((invertCanvas != null || stows.editorAutoInvert.value) &&
+        currentBrightness != imageBrightness) {
       imageBrightness = currentBrightness;
     }
 

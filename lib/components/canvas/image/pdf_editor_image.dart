@@ -142,6 +142,25 @@ class PdfEditorImage extends EditorImage {
     await _pdfDocument.value!.pages[pdfPage].ensureLoaded();
   }
 
+  /// Loads the plain text of this PDF page, e.g. for search.
+  /// Returns an empty string if the page has no text layer.
+  Future<String> loadPageText() async {
+    final document =
+        _pdfDocument.value ??
+        await assetCache.pdfDocumentCache.load(
+          pdfFile?.path ?? 'inline_pdf_$id.pdf',
+          pdfBytes: pdfBytes,
+        );
+    if (pdfPage >= document.pages.length) return '';
+    if (!document.pages[pdfPage].isLoaded) {
+      // Pages are loaded lazily; load them all so their text can be read.
+      await document.loadPagesProgressively(startPageNumber: pdfPage + 1);
+    }
+    final page = await document.pages[pdfPage].ensureLoaded();
+    final text = await page.loadText();
+    return text?.fullText ?? '';
+  }
+
   @override
   Future<void> loadIn() async => await super.loadIn();
 

@@ -932,9 +932,32 @@ class FileManager {
       }
     }
     stows.recentFiles.notifyListeners();
+
+    // keep a fixed paper colour attached to the renamed note
+    final fixedPaper = stows.fixedPaperNotes.value;
+    final from = _withoutNoteExtension(fromPath);
+    if (fixedPaper.contains(from)) {
+      final to = _withoutNoteExtension(toPath);
+      stows.fixedPaperNotes.value = fixedPaper
+          .map((path) => path == from ? to : path)
+          .toList();
+    }
   }
 
+  static String _withoutNoteExtension(String path) =>
+      path.endsWith(Editor.extension)
+      ? path.substring(0, path.length - Editor.extension.length)
+      : path;
+
   static Future _removeReferences(String filePath) async {
+    final fixedPaper = stows.fixedPaperNotes.value;
+    final notePath = _withoutNoteExtension(filePath);
+    if (fixedPaper.contains(notePath)) {
+      stows.fixedPaperNotes.value = fixedPaper
+          .where((path) => path != notePath)
+          .toList();
+    }
+
     // remove file from recently accessed
     for (int i = 0; i < stows.recentFiles.value.length; i++) {
       if (stows.recentFiles.value[i] != filePath) continue;

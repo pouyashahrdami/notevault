@@ -64,9 +64,12 @@ class _HomePageState extends State<HomePage> {
 
   @override
   Widget build(BuildContext context) {
-    // hide navbar in fullscreen whiteboard
+    // Hide the navbar on the whiteboard when it's fullscreen or on a
+    // tablet, so the board gets the whole screen. Its back button
+    // returns to the home screen.
     if (widget.subpage == HomePage.whiteboardSubpage &&
-        DynamicMaterialApp.isFullscreen) {
+        (DynamicMaterialApp.isFullscreen ||
+            MediaQuery.sizeOf(context).width >= 600)) {
       return body;
     }
 

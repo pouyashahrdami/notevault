@@ -13,6 +13,7 @@ import 'package:saber/components/canvas/_asset_cache.dart';
 import 'package:saber/components/canvas/_stroke.dart';
 import 'package:saber/components/canvas/image/editor_image.dart';
 import 'package:saber/data/editor/page.dart';
+import 'package:saber/data/editor/paper_style.dart';
 import 'package:saber/data/file_manager/file_manager.dart';
 import 'package:saber/data/flavor_config.dart';
 import 'package:saber/data/prefs.dart';
@@ -67,6 +68,16 @@ class EditorCoreInfo {
   AssetCache assetCache;
   int nextImageId;
   Color? backgroundColor;
+
+  /// Whether the paper is shown dark (strokes and background inverted).
+  /// `null` follows the app theme and the "auto invert" setting.
+  bool? paperDark;
+
+  /// Whether this note's canvas should be drawn inverted
+  /// for the given app [brightness].
+  bool shouldInvert(Brightness brightness) =>
+      paperDark ?? (stows.editorAutoInvert.value && brightness == .dark);
+
   CanvasBackgroundPattern backgroundPattern;
   int lineHeight;
   int lineThickness;
@@ -101,6 +112,8 @@ class EditorCoreInfo {
   @visibleForTesting
   new({required this.filePath, this.readOnlyReason})
     : nextImageId = 0,
+      backgroundColor = PaperStyle.byId(stows.lastPaperStyle.value).storedColor,
+      paperDark = PaperStyle.byId(stows.lastPaperStyle.value).dark,
       backgroundPattern = stows.lastBackgroundPattern.value,
       lineHeight = stows.lastLineHeight.value,
       lineThickness = stows.lastLineThickness.value,
@@ -112,6 +125,7 @@ class EditorCoreInfo {
     required this.readOnlyReason,
     required this.nextImageId,
     this.backgroundColor,
+    this.paperDark,
     required this.backgroundPattern,
     required this.lineHeight,
     required this.lineThickness,
@@ -177,6 +191,7 @@ class EditorCoreInfo {
         readOnlyReason: readOnlyReason,
         nextImageId: json['ni'] as int? ?? 0,
         backgroundColor: backgroundColor,
+        paperDark: json['pd'] as bool?,
         backgroundPattern: CanvasBackgroundPattern.fromName(
           json['p'] as String?,
         ),
@@ -477,6 +492,7 @@ class EditorCoreInfo {
       'v': sbnVersion,
       'ni': nextImageId,
       'b': backgroundColor?.toARGB32(),
+      if (paperDark != null) 'pd': paperDark,
       'p': backgroundPattern.name,
       'l': lineHeight,
       'lt': lineThickness,
@@ -549,6 +565,7 @@ class EditorCoreInfo {
       readOnlyReason: readOnlyReason ?? this.readOnlyReason,
       nextImageId: nextImageId ?? this.nextImageId,
       backgroundColor: backgroundColor ?? this.backgroundColor,
+      paperDark: paperDark,
       backgroundPattern: backgroundPattern ?? this.backgroundPattern,
       lineHeight: lineHeight ?? this.lineHeight,
       lineThickness: lineThickness ?? this.lineThickness,

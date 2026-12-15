@@ -9,7 +9,6 @@ import 'package:saber/components/canvas/canvas_image.dart';
 import 'package:saber/components/canvas/image/editor_image.dart';
 import 'package:saber/data/editor/editor_core_info.dart';
 import 'package:saber/data/extensions/color_extensions.dart';
-import 'package:saber/data/prefs.dart';
 import 'package:saber/data/tools/select.dart';
 import 'package:saber/i18n/strings.g.dart';
 import 'package:sbn/canvas_background_pattern.dart';
@@ -63,9 +62,8 @@ class _InnerCanvasState extends State<InnerCanvas> {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final brightness = theme.brightness;
-    final invert = stows.editorAutoInvert.value && brightness == .dark;
-    final invertColorScheme =
-        !stows.editorAutoInvert.value && brightness == .dark;
+    final invert = widget.coreInfo.shouldInvert(brightness);
+    final invertColorScheme = !invert && brightness == .dark;
 
     final Color backgroundColor =
         widget.coreInfo.backgroundColor ?? InnerCanvas.defaultBackgroundColor;
@@ -166,6 +164,7 @@ class _InnerCanvasState extends State<InnerCanvas> {
                     setAsBackground: null,
                     isBackground: true,
                     readOnly: true,
+                    invertCanvas: invert,
                   ),
                 Positioned(
                   top: 0,
@@ -190,6 +189,7 @@ class _InnerCanvasState extends State<InnerCanvas> {
                           page.images[i],
                         ) ??
                         false,
+                    invertCanvas: invert,
                   ),
               ],
             ),

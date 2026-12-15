@@ -311,6 +311,12 @@ class Stows {
   );
   static const defaultLineHeight = 40;
   static const defaultLineThickness = 3;
+  /// Id of the paper style (see PaperStyle) used for new notes.
+  final lastPaperStyle = PlainStow(
+    'lastPaperStyle',
+    'auto',
+    volatile: !_isOnMainIsolate,
+  );
   final lastLineHeight = PlainStow(
     'lastLineHeight',
     defaultLineHeight,
@@ -349,6 +355,14 @@ class Stows {
     codec: SortMetric.codec,
     volatile: !_isOnMainIsolate,
   );
+  /// Notes with a fixed paper colour. Their thumbnails already show
+  /// the real paper, so the home screen must not invert them.
+  final fixedPaperNotes = PlainStow(
+    'fixedPaperNotes',
+    <String>[],
+    volatile: !_isOnMainIsolate,
+  );
+
   final recentFiles = PlainStow(
     'recentFiles',
     <String>[],

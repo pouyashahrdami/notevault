@@ -265,6 +265,14 @@ class const HistoricColorChange({
   );
 }
 
+/// The note's paper (colour and dark/light ink) was changed.
+class const HistoricPaperChange({
+  required final Change<({Color? color, bool? dark})> change,
+}) extends Historic {
+  @override
+  HistoricPaperChange reverse() => .new(change: change.reverse());
+}
+
 /// A page's background pattern was changed.
 class const HistoricBackgroundPatternChange({
   required final int pageIndex,

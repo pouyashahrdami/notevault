@@ -21,6 +21,7 @@ import 'package:saber/components/canvas/canvas.dart';
 import 'package:saber/components/canvas/canvas_gesture_detector.dart';
 import 'package:saber/components/canvas/canvas_image.dart';
 import 'package:saber/components/canvas/image/editor_image.dart';
+import 'package:saber/components/canvas/page_sidebar.dart';
 import 'package:saber/components/canvas/save_indicator.dart';
 import 'package:saber/components/editor/read_only_banner.dart';
 import 'package:saber/components/theming/adaptive_alert_dialog.dart';
@@ -241,6 +242,14 @@ class EditorState extends State<Editor> {
     }
 
     if (coreInfo.isEmpty) {
+      if (_isWhiteboard &&
+          coreInfo.pages.any((page) => page.size != _newPageSize)) {
+        // Older whiteboards used portrait pages: start fresh in landscape.
+        for (final page in coreInfo.pages) {
+          page.dispose();
+        }
+        coreInfo.pages.clear();
+      }
       createPage(-1);
     } else {
       for (final page in coreInfo.pages) {
@@ -312,9 +321,23 @@ class EditorState extends State<Editor> {
 
   /// Creates pages until the given page index exists,
   /// plus an extra blank page
+  /// The open right-hand panel (page thumbnails or search), if any.
+  PageSidebarTab? _sidebarTab;
+
+  void _toggleSidebar(PageSidebarTab tab) => setState(() {
+    _sidebarTab = _sidebarTab == tab ? null : tab;
+  });
+
+  bool get _isWhiteboard => coreInfo.filePath == Whiteboard.filePath;
+
+  /// The whiteboard uses wide landscape pages so it fills a tablet screen.
+  static final _whiteboardPageSize = EditorPage.normalizePageSize(16, 10);
+  Size get _newPageSize =>
+      _isWhiteboard ? _whiteboardPageSize : EditorPage.defaultSize;
+
   void createPage(int pageIndex) {
     while (pageIndex >= coreInfo.pages.length - 1) {
-      final page = EditorPage();
+      final page = EditorPage(size: _newPageSize);
       coreInfo.pages.add(page);
       listenToQuillChanges(page.quill, coreInfo.pages.length - 1);
     }
@@ -499,6 +522,10 @@ class EditorState extends State<Editor> {
 
       case (final HistoricBackgroundPatternChange historic):
         coreInfo.backgroundPattern = historic.change.previous;
+
+      case (final HistoricPaperChange historic):
+        coreInfo.backgroundColor = historic.change.previous.color;
+        coreInfo.paperDark = historic.change.previous.dark;
     }
 
     if (historic is! HistoricMove) {
@@ -1098,6 +1125,14 @@ class EditorState extends State<Editor> {
       pixelRatio: 1,
     );
     final thumbnailPng = await thumbnail.toByteData(format: .png);
+    final fixedPaper = stows.fixedPaperNotes.value;
+    final hasFixedPaper = coreInfo.paperDark != null;
+    final notePath = coreInfo.filePath; // without extension, like the home screen
+    if (hasFixedPaper != fixedPaper.contains(notePath)) {
+      stows.fixedPaperNotes.value = hasFixedPaper
+          ? [...fixedPaper, notePath]
+          : fixedPaper.where((path) => path != notePath).toList();
+    }
     thumbnail.dispose();
     await FileManager.writeFile(
       // Note that this ends with .sbn2.p
@@ -1559,6 +1594,7 @@ class EditorState extends State<Editor> {
         bottom: stows.editorToolbarAlignment.value != .up,
         child: Toolbar(
           readOnly: coreInfo.readOnly,
+          invert: coreInfo.shouldInvert(Theme.brightnessOf(context)),
           setTool: (tool) {
             if (tool is Eraser && currentTool is Eraser) {
               // setTool(Eraser) is a special case to toggle the eraser on/off
@@ -1714,6 +1750,27 @@ class EditorState extends State<Editor> {
       ),
     );
 
+    final sidebarTab = _sidebarTab;
+    final Widget canvasWithSidebar = sidebarTab == null
+        ? canvas
+        : Stack(
+            children: [
+              Positioned.fill(child: canvas),
+              Positioned(
+                top: 0,
+                bottom: 0,
+                right: 0,
+                child: PageSidebar(
+                  coreInfo: coreInfo,
+                  transformationController: _transformationController,
+                  getCurrentPageIndex: () => currentPageIndex,
+                  initialTab: sidebarTab,
+                  onClose: () => setState(() => _sidebarTab = null),
+                ),
+              ),
+            ],
+          );
+
     final Widget body;
     if (isToolbarVertical) {
       final editorToolbarAlignment = stows.editorToolbarAlignment.value;
@@ -1728,7 +1785,7 @@ class EditorState extends State<Editor> {
                   child: SafeArea(
                     left: editorToolbarAlignment != .left,
                     right: editorToolbarAlignment != .right,
-                    child: canvas,
+                    child: canvasWithSidebar,
                   ),
                 ),
                 readonlyBanner,
@@ -1746,7 +1803,7 @@ class EditorState extends State<Editor> {
             child: SafeArea(
               top: editorToolbarAlignment != .up,
               bottom: editorToolbarAlignment != .down,
-              child: canvas,
+              child: canvasWithSidebar,
             ),
           ),
           toolbar,
@@ -1837,20 +1894,40 @@ class EditorState extends State<Editor> {
                     },
                   ),
                   IconButton(
+                    key: const ValueKey('searchButton'),
+                    icon: const Icon(Icons.search),
+                    tooltip: 'Search',
+                    isSelected: _sidebarTab == PageSidebarTab.search,
+                    onPressed: () => _toggleSidebar(.search),
+                  ),
+                  IconButton(
+                    key: const ValueKey('pagesButton'),
+                    icon: const Icon(Icons.view_sidebar_outlined),
+                    selectedIcon: const Icon(Icons.view_sidebar),
+                    tooltip: 'Page thumbnails',
+                    isSelected: _sidebarTab == PageSidebarTab.pages,
+                    onPressed: () => _toggleSidebar(.pages),
+                  ),
+                  IconButton(
+                    key: const ValueKey('paperButton'),
+                    icon: const Icon(Icons.palette_outlined),
+                    tooltip: 'Paper',
+                    onPressed: () => _showMenuSheet(colorScheme),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.fullscreen),
+                    tooltip: t.editor.toolbar.fullscreen,
+                    onPressed: () => DynamicMaterialApp.setFullscreen(
+                      true,
+                      updateSystem: true,
+                    ),
+                  ),
+                  IconButton(
                     icon: const AdaptiveIcon(
                       icon: Icons.more_vert,
                       cupertinoIcon: CupertinoIcons.ellipsis_vertical,
                     ),
-                    onPressed: () {
-                      showModalBottomSheet(
-                        context: context,
-                        builder: (context) => bottomSheet(context),
-                        isScrollControlled: true,
-                        showDragHandle: true,
-                        backgroundColor: colorScheme.surface,
-                        constraints: const BoxConstraints(maxWidth: 500),
-                      );
-                    },
+                    onPressed: () => _showMenuSheet(colorScheme),
                   ),
                 ],
               ),
@@ -1870,6 +1947,17 @@ class EditorState extends State<Editor> {
     );
   }
 
+  void _showMenuSheet(ColorScheme colorScheme) {
+    showModalBottomSheet(
+      context: context,
+      builder: (context) => bottomSheet(context),
+      isScrollControlled: true,
+      showDragHandle: true,
+      backgroundColor: colorScheme.surface,
+      constraints: const BoxConstraints(maxWidth: 560),
+    );
+  }
+
   void snackBarNeedsToSaveBeforeExiting() {
     if (!mounted) return;
     ScaffoldMessenger.of(
@@ -1879,18 +1967,37 @@ class EditorState extends State<Editor> {
 
   Widget bottomSheet(BuildContext context) {
     final Brightness brightness = Theme.brightnessOf(context);
-    final invert = stows.editorAutoInvert.value && brightness == .dark;
+    final invert = coreInfo.shouldInvert(brightness);
     final int currentPageIndex = this.currentPageIndex;
 
     return EditorBottomSheet(
       invert: invert,
       coreInfo: coreInfo,
       currentPageIndex: currentPageIndex,
+      setPaperStyle: (style) => setState(() {
+        if (coreInfo.readOnly) return;
+        final previous = (
+          color: coreInfo.backgroundColor,
+          dark: coreInfo.paperDark,
+        );
+        style.applyTo(coreInfo);
+        // The whiteboard's paper shouldn't change the default for new notes.
+        if (!_isWhiteboard) stows.lastPaperStyle.value = style.id;
+        history.recordChange(
+          HistoricPaperChange(
+            change: Change(
+              previous: previous,
+              current: (color: coreInfo.backgroundColor, dark: coreInfo.paperDark),
+            ),
+          ),
+        );
+        autosaveAfterDelay();
+      }),
       setBackgroundPattern: (pattern) => setState(() {
         if (coreInfo.readOnly) return;
         final previous = coreInfo.backgroundPattern;
         coreInfo.backgroundPattern = pattern;
-        stows.lastBackgroundPattern.value = pattern;
+        if (!_isWhiteboard) stows.lastBackgroundPattern.value = pattern;
         history.recordChange(
           HistoricBackgroundPatternChange(
             pageIndex: currentPageIndex,
@@ -2051,7 +2158,7 @@ class EditorState extends State<Editor> {
 
   void insertPageAfter(int pageIndex) => setState(() {
     if (coreInfo.readOnly) return;
-    final page = EditorPage();
+    final page = EditorPage(size: _newPageSize);
     coreInfo.pages.insert(pageIndex + 1, page);
     listenToQuillChanges(page.quill, pageIndex + 1);
     history.recordChange(

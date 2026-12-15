@@ -5,6 +5,7 @@ import 'package:saber/components/canvas/canvas_image_dialog.dart';
 import 'package:saber/components/canvas/inner_canvas.dart';
 import 'package:saber/data/editor/editor_core_info.dart';
 import 'package:saber/data/editor/page.dart';
+import 'package:saber/data/editor/paper_style.dart';
 import 'package:saber/data/extensions/list_extensions.dart';
 import 'package:saber/data/prefs.dart';
 import 'package:saber/i18n/extensions/box_fit_localized.dart';
@@ -19,6 +20,7 @@ class EditorBottomSheet extends StatefulWidget {
     required this.coreInfo,
     required this.currentPageIndex,
     required this.setBackgroundPattern,
+    required this.setPaperStyle,
     required this.setLineHeight,
     required this.setLineThickness,
     required this.removeBackgroundImage,
@@ -37,6 +39,7 @@ class EditorBottomSheet extends StatefulWidget {
   final EditorCoreInfo coreInfo;
   final int? currentPageIndex;
   final void Function(CanvasBackgroundPattern) setBackgroundPattern;
+  final void Function(PaperStyle) setPaperStyle;
   final void Function(int) setLineHeight;
   final void Function(int) setLineThickness;
   final VoidCallback removeBackgroundImage;
@@ -62,6 +65,8 @@ class _EditorBottomSheetState extends State<EditorBottomSheet> {
     final page = widget.coreInfo.pages.getOrNull(widget.currentPageIndex ?? -1);
     final pageSize = page?.size ?? EditorPage.defaultSize;
     final backgroundImage = page?.backgroundImage;
+    // Recomputed on every build so the previews follow paper changes.
+    final invert = widget.coreInfo.shouldInvert(Theme.brightnessOf(context));
 
     final previewSize = Size(
       CanvasBackgroundPreview.fixedWidth,
@@ -78,48 +83,13 @@ class _EditorBottomSheetState extends State<EditorBottomSheet> {
         child: ListView(
           shrinkWrap: true,
           children: [
-            const SizedBox(height: 16),
-            Wrap(
-              spacing: 8,
-              children: [
-                ElevatedButton(
-                  onPressed: widget.coreInfo.isNotEmpty
-                      ? () {
-                          widget.clearPage();
-                          Navigator.pop(context);
-                        }
-                      : null,
-                  child: Wrap(
-                    children: [
-                      const Icon(Icons.cleaning_services),
-                      const SizedBox(width: 8),
-                      Text(
-                        t.editor.menu.clearPage(
-                          page: widget.currentPageIndex == null
-                              ? '?'
-                              : widget.currentPageIndex! + 1,
-                          totalPages: widget.coreInfo.pages.length,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                ElevatedButton(
-                  onPressed: widget.coreInfo.isNotEmpty
-                      ? () {
-                          widget.clearAllPages();
-                          Navigator.pop(context);
-                        }
-                      : null,
-                  child: Wrap(
-                    children: [
-                      const Icon(Icons.cleaning_services),
-                      const SizedBox(width: 8),
-                      Text(t.editor.menu.clearAllPages),
-                    ],
-                  ),
-                ),
-              ],
+            Text('Paper', style: TextTheme.of(context).titleMedium),
+            const SizedBox(height: 8),
+            _PaperStylePicker(
+              selected: PaperStyle.of(widget.coreInfo),
+              onSelected: (style) => setState(() {
+                widget.setPaperStyle(style);
+              }),
             ),
             const SizedBox(height: 16),
             if (backgroundImage != null) ...[
@@ -145,7 +115,7 @@ class _EditorBottomSheetState extends State<EditorBottomSheet> {
                         children: [
                           CanvasBackgroundPreview(
                             selected: backgroundImage.backgroundFit == boxFit,
-                            invert: widget.invert,
+                            invert: invert,
                             backgroundColor:
                                 widget.coreInfo.backgroundColor ??
                                 InnerCanvas.defaultBackgroundColor,
@@ -210,7 +180,7 @@ class _EditorBottomSheetState extends State<EditorBottomSheet> {
                           selected:
                               widget.coreInfo.backgroundPattern ==
                               backgroundPattern,
-                          invert: widget.invert,
+                          invert: invert,
                           backgroundColor:
                               widget.coreInfo.backgroundColor ??
                               InnerCanvas.defaultBackgroundColor,
@@ -235,6 +205,49 @@ class _EditorBottomSheetState extends State<EditorBottomSheet> {
                   );
                 },
               ),
+            ),
+            const SizedBox(height: 16),
+            Wrap(
+              spacing: 8,
+              children: [
+                ElevatedButton(
+                  onPressed: widget.coreInfo.isNotEmpty
+                      ? () {
+                          widget.clearPage();
+                          Navigator.pop(context);
+                        }
+                      : null,
+                  child: Wrap(
+                    children: [
+                      const Icon(Icons.cleaning_services),
+                      const SizedBox(width: 8),
+                      Text(
+                        t.editor.menu.clearPage(
+                          page: widget.currentPageIndex == null
+                              ? '?'
+                              : widget.currentPageIndex! + 1,
+                          totalPages: widget.coreInfo.pages.length,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                ElevatedButton(
+                  onPressed: widget.coreInfo.isNotEmpty
+                      ? () {
+                          widget.clearAllPages();
+                          Navigator.pop(context);
+                        }
+                      : null,
+                  child: Wrap(
+                    children: [
+                      const Icon(Icons.cleaning_services),
+                      const SizedBox(width: 8),
+                      Text(t.editor.menu.clearAllPages),
+                    ],
+                  ),
+                ),
+              ],
             ),
             const SizedBox(height: 16),
             Text(
@@ -338,6 +351,70 @@ class _EditorBottomSheetState extends State<EditorBottomSheet> {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _PaperStylePicker extends StatelessWidget {
+  const new({required this.selected, required this.onSelected});
+
+  final PaperStyle? selected;
+  final ValueChanged<PaperStyle> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = ColorScheme.of(context);
+    return Wrap(
+      spacing: 10,
+      runSpacing: 10,
+      children: [
+        for (final style in PaperStyle.all)
+          Tooltip(
+            message: style.isAuto ? 'Auto (follows app theme)' : style.name,
+            child: InkWell(
+              key: ValueKey('paper-${style.id}'),
+              borderRadius: const .all(.circular(12)),
+              onTap: () => onSelected(style),
+              child: Column(
+                mainAxisSize: .min,
+                children: [
+                  Container(
+                    width: 52,
+                    height: 52,
+                    decoration: BoxDecoration(
+                      borderRadius: const .all(.circular(12)),
+                      color: style.displayColor,
+                      gradient: style.isAuto
+                          ? const LinearGradient(
+                              begin: .topLeft,
+                              end: .bottomRight,
+                              stops: [0.5, 0.5],
+                              colors: [Colors.white, Color(0xFF202124)],
+                            )
+                          : null,
+                      border: Border.all(
+                        color: selected?.id == style.id
+                            ? colorScheme.primary
+                            : colorScheme.outlineVariant,
+                        width: selected?.id == style.id ? 3 : 1,
+                      ),
+                    ),
+                    child: selected?.id == style.id
+                        ? Icon(
+                            Icons.check,
+                            color: style.dark ?? false
+                                ? Colors.white
+                                : Colors.black87,
+                          )
+                        : null,
+                  ),
+                  const SizedBox(height: 4),
+                  Text(style.name, style: TextTheme.of(context).labelSmall),
+                ],
+              ),
+            ),
+          ),
+      ],
     );
   }
 }
