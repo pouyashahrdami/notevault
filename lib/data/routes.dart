@@ -10,6 +10,7 @@ abstract class RoutePaths {
   static const home = '$prefixOfHome/:subpage';
   static const edit = '/edit';
   static const markdown = '/markdown';
+  static const search = '/search';
   static const login = '/login';
   static const logs = '/logs';
 

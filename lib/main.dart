@@ -18,8 +18,8 @@ import 'package:saber/components/canvas/pencil_shader.dart';
 import 'package:saber/components/theming/dynamic_material_app.dart';
 import 'package:saber/data/file_manager/file_manager.dart';
 import 'package:saber/data/flavor_config.dart';
-import 'package:saber/data/nextcloud/nc_http_overrides.dart';
 import 'package:saber/data/markdown_note.dart';
+import 'package:saber/data/nextcloud/nc_http_overrides.dart';
 import 'package:saber/data/nextcloud/saber_syncer.dart';
 import 'package:saber/data/prefs.dart';
 import 'package:saber/data/routes.dart';
@@ -28,6 +28,7 @@ import 'package:saber/data/tools/stroke_properties.dart';
 import 'package:saber/i18n/strings.g.dart';
 import 'package:saber/pages/editor/editor.dart';
 import 'package:saber/pages/home/home.dart';
+import 'package:saber/pages/home/search.dart';
 import 'package:saber/pages/logs.dart';
 import 'package:saber/pages/markdown/markdown_editor.dart';
 import 'package:saber/pages/user/login.dart';
@@ -247,6 +248,10 @@ class const App({super.key}) extends StatefulWidget {
           subpage: state.pathParameters['subpage'] ?? HomePage.recentSubpage,
           path: state.uri.queryParameters['path'],
         ),
+      ),
+      GoRoute(
+        path: RoutePaths.search,
+        builder: (context, state) => const SearchPage(),
       ),
       GoRoute(
         path: RoutePaths.markdown,
