@@ -11,7 +11,6 @@ list(APPEND FLUTTER_PLUGIN_LIST
   permission_handler_windows
   printing
   screen_retriever_windows
-  sentry_flutter
   super_native_extensions
   url_launcher_windows
   share_plus

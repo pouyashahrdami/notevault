@@ -153,8 +153,6 @@ dependencies:
   stow_secure: ^0.7.0
   stow_codecs: ^1.4.0
 
-  sentry_flutter: ^10.3.0
-  sentry_logging: ^10.3.0
 
   background_downloader: ^9.2.6
 
@@ -182,7 +180,6 @@ dev_dependencies:
 
   golden_screenshot: ^12.2.0
 
-  sentry_dart_plugin: ^3.1.1
 
 dependency_overrides:
   # https://github.com/GregoryConrad/native_toolchain_rust/issues/103
@@ -308,8 +305,3 @@ icons_launcher:
       enable: true
       image_path: "assets/icon/icon_macos.png"
 
-sentry:
-  upload_debug_symbols: true
-  upload_source_maps: true
-  project: saber
-  org: saber-yf
