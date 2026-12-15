@@ -28,6 +28,12 @@ abstract class RoutePaths {
       ? markdownFilePath(filePath)
       : editFilePath(filePath);
 
+  static String editImportImage(String filePath, String imagePath) {
+    return '$edit'
+        '?path=${Uri.encodeQueryComponent(filePath)}'
+        '&imagePath=${Uri.encodeQueryComponent(imagePath)}';
+  }
+
   static String editImportPdf(String filePath, String pdfPath) {
     return '$edit'
         '?path=${Uri.encodeQueryComponent(filePath)}'

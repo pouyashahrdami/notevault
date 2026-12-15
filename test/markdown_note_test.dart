@@ -26,7 +26,7 @@ void main() {
           '> quote\n```\ncode fence\n```\n**bold** and `code`';
       expect(
         MarkdownNote.previewText(src),
-        'Title\n• item\n☐ task\n☑ done\nquote\ncode fence\nbold and code',
+        'Title\n• item\n○ task\n✓ done\nquote\ncode fence\nbold and code',
       );
     });
 

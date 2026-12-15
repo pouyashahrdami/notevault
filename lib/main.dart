@@ -19,6 +19,7 @@ import 'package:saber/components/theming/dynamic_material_app.dart';
 import 'package:saber/data/file_manager/file_manager.dart';
 import 'package:saber/data/flavor_config.dart';
 import 'package:saber/data/nextcloud/nc_http_overrides.dart';
+import 'package:saber/data/markdown_note.dart';
 import 'package:saber/data/nextcloud/saber_syncer.dart';
 import 'package:saber/data/prefs.dart';
 import 'package:saber/data/routes.dart';
@@ -257,6 +258,7 @@ class const App({super.key}) extends StatefulWidget {
         builder: (context, state) => Editor(
           path: state.uri.queryParameters['path'],
           pdfPath: state.uri.queryParameters['pdfPath'],
+          imagePath: state.uri.queryParameters['imagePath'],
         ),
       ),
       GoRoute(
@@ -273,7 +275,26 @@ class const App({super.key}) extends StatefulWidget {
 
   static void openFile(SharedFile file) async {
     final filePath = file.value;
-    if (file.type != SharedMediaType.FILE || filePath == null) return;
+    if (filePath == null) return;
+    if (file.type == SharedMediaType.IMAGE ||
+        const {'.png', '.jpg', '.jpeg', '.webp', '.gif', '.heic'}
+            .contains(p.extension(filePath).toLowerCase())) {
+      // e.g. a NotebookLM screenshot: open it in a new note to annotate
+      final newPath = await FileManager.newFilePath('/');
+      _router.push(RoutePaths.editImportImage(newPath, filePath));
+      return;
+    }
+    if (MarkdownNote.isMarkdown(filePath)) {
+      final target = MarkdownNote.uniquePath('/${p.basename(filePath)}');
+      await FileManager.writeFile(
+        target,
+        await File(filePath).readAsBytes(),
+        awaitWrite: true,
+      );
+      _router.push(RoutePaths.markdownFilePath(target));
+      return;
+    }
+    if (file.type != SharedMediaType.FILE) return;
     log.info('Opening file: (${file.type}) $filePath');
 
     var extension = p.extension(filePath);

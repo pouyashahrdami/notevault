@@ -54,8 +54,8 @@ abstract final class MarkdownNote {
         .map(
           (l) => l
               .replaceFirst(RegExp(r'^\s{0,3}#{1,6}\s+'), '')
-              .replaceFirst(RegExp(r'^\s*[-*+]\s+\[[xX]\]\s+'), '☑ ')
-              .replaceFirst(RegExp(r'^\s*[-*+]\s+\[ \]\s+'), '☐ ')
+              .replaceFirst(RegExp(r'^\s*[-*+]\s+\[[xX]\]\s+'), '✓ ')
+              .replaceFirst(RegExp(r'^\s*[-*+]\s+\[ \]\s+'), '○ ')
               .replaceFirst(RegExp(r'^\s*[-*+]\s+'), '• ')
               .replaceFirst(RegExp(r'^\s*>\s?'), '')
               .replaceAll(RegExp(r'[*_`~]'), ''),

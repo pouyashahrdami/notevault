@@ -56,7 +56,13 @@ import 'package:super_clipboard/super_clipboard.dart';
 class const _PhotoInfo(final Uint8List bytes, final String extension);
 
 class Editor extends StatefulWidget {
-  new({super.key, String? path, this.customTitle, this.pdfPath})
+  new({
+    super.key,
+    String? path,
+    this.customTitle,
+    this.pdfPath,
+    this.imagePath,
+  })
     : initialPath = path != null
           ? Future.value(path)
           : FileManager.newFilePath('/'),
@@ -67,6 +73,9 @@ class Editor extends StatefulWidget {
 
   final String? customTitle;
   final String? pdfPath;
+
+  /// An image (e.g. a shared screenshot) to add to the note when it opens.
+  final String? imagePath;
 
   /// The file extension used by the app.
   /// Files with this extension are
@@ -206,6 +215,18 @@ class EditorState extends State<Editor> {
 
     if (widget.pdfPath != null) {
       await importPdfFromFilePath(widget.pdfPath!);
+    }
+    if (widget.imagePath != null) {
+      final imageFile = File(widget.imagePath!);
+      if (imageFile.existsSync()) {
+        await _pickPhotos([
+          _PhotoInfo(
+            await imageFile.readAsBytes(),
+            p.extension(imageFile.path).toLowerCase(),
+          ),
+        ]);
+        if (mounted) setState(() {});
+      }
     }
   }
 

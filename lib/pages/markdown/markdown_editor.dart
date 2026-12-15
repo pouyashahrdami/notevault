@@ -281,6 +281,7 @@ class _MarkdownEditorPageState extends State<MarkdownEditorPage>
 
   Future<void> _share() async {
     await _save();
+    if (!mounted) return;
     await FileManager.exportFile(
       _path.substring(_path.lastIndexOf('/') + 1),
       utf8.encode(_controller.text),
