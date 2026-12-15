@@ -97,6 +97,7 @@ Future<void> appRunner(List<String> args) async {
     stows.locale.waitUntilRead(),
     stows.url.waitUntilRead(),
     stows.allowInsecureConnections.waitUntilRead(),
+    stows.gdriveEmail.waitUntilRead(),
     PencilShader.init(),
     Printing.info().then((info) {
       Editor.canRasterPdf = info.canRaster;
@@ -128,17 +129,13 @@ Future<void> appRunner(List<String> args) async {
 }
 
 void startSyncAfterLoaded() async {
-  await stows.username.waitUntilRead();
-  await stows.encPassword.waitUntilRead();
+  await stows.gdriveEmail.waitUntilRead();
 
-  stows.username.removeListener(startSyncAfterLoaded);
-  stows.encPassword.removeListener(startSyncAfterLoaded);
-  if (!stows.loggedIn) {
-    // try again when logged in
-    stows.username.addListener(startSyncAfterLoaded);
-    stows.encPassword.addListener(startSyncAfterLoaded);
-    return;
-  }
+  stows.gdriveEmail.removeListener(startSyncAfterLoaded);
+  // Sync again whenever the account changes (e.g. after signing in)
+  stows.gdriveEmail.addListener(startSyncAfterLoaded);
+  SaberSyncInterface.reset();
+  if (!stows.loggedIn) return;
 
   // wait for other prefs to load
   await Future.delayed(const Duration(milliseconds: 100));
@@ -207,8 +204,7 @@ void doBackgroundSync() {
         // Fewer isolates in debug mode to avoid slowing down hot reload
         isolatesCount: kDebugMode ? 1 : 2,
       ),
-      stows.url.waitUntilRead(),
-      stows.allowInsecureConnections.waitUntilRead(),
+      stows.gdriveEmail.waitUntilRead(),
     ]);
 
     /// Only sync a few files to avoid using too much data/battery

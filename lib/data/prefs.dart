@@ -69,12 +69,18 @@ class Stows {
     volatile: !_isOnMainIsolate,
   );
 
-  /// Whether the user is logged in and has provided both passwords.
+  /// The Google account email used for Google Drive sync.
+  /// Empty when signed out.
+  final gdriveEmail = PlainStow(
+    'gdriveEmail',
+    '',
+    volatile: !_isOnMainIsolate,
+  );
+  final gdriveName = PlainStow('gdriveName', '', volatile: !_isOnMainIsolate);
+
+  /// Whether the user is signed in to Google Drive sync.
   /// Please ensure that the relevant Prefs are loaded before using this.
-  bool get loggedIn =>
-      username.value.isNotEmpty &&
-      ncPassword.value.isNotEmpty &&
-      encPassword.value.isNotEmpty;
+  bool get loggedIn => gdriveEmail.value.isNotEmpty;
 
   final key = SecureStow('key', '', volatile: !_isOnMainIsolate);
   final iv = SecureStow('iv', '', volatile: !_isOnMainIsolate);
