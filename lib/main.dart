@@ -28,6 +28,7 @@ import 'package:saber/i18n/strings.g.dart';
 import 'package:saber/pages/editor/editor.dart';
 import 'package:saber/pages/home/home.dart';
 import 'package:saber/pages/logs.dart';
+import 'package:saber/pages/markdown/markdown_editor.dart';
 import 'package:saber/pages/user/login.dart';
 import 'package:window_manager/window_manager.dart';
 import 'package:worker_manager/worker_manager.dart';
@@ -245,6 +246,11 @@ class const App({super.key}) extends StatefulWidget {
           subpage: state.pathParameters['subpage'] ?? HomePage.recentSubpage,
           path: state.uri.queryParameters['path'],
         ),
+      ),
+      GoRoute(
+        path: RoutePaths.markdown,
+        builder: (context, state) =>
+            MarkdownEditorPage(path: state.uri.queryParameters['path']!),
       ),
       GoRoute(
         path: RoutePaths.edit,

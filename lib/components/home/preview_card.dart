@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:animations/animations.dart';
 import 'package:material_ui/material_ui.dart';
@@ -10,10 +11,12 @@ import 'package:saber/data/constants.dart';
 import 'package:saber/data/extensions/color_extensions.dart';
 import 'package:saber/data/file_manager/file_manager.dart';
 import 'package:saber/data/is_this_a_test.dart';
+import 'package:saber/data/markdown_note.dart';
 import 'package:saber/data/prefs.dart';
 import 'package:saber/data/routes.dart';
 import 'package:saber/i18n/strings.g.dart';
 import 'package:saber/pages/editor/editor.dart';
+import 'package:saber/pages/markdown/markdown_editor.dart';
 
 class PreviewCard extends StatefulWidget {
   new({
@@ -35,6 +38,16 @@ class PreviewCard extends StatefulWidget {
 class _PreviewCardState extends State<PreviewCard> {
   final expanded = ValueNotifier(false);
   final thumbnail = _ThumbnailState();
+  late final isMarkdown = MarkdownNote.isMarkdown(widget.filePath);
+  final markdownPreview = ValueNotifier<String?>(null);
+
+  Future<void> _loadMarkdownPreview() async {
+    final bytes = await FileManager.readFile(widget.filePath, retries: 0);
+    if (!mounted) return;
+    markdownPreview.value = bytes == null
+        ? ''
+        : MarkdownNote.previewText(utf8.decode(bytes, allowMalformed: true));
+  }
 
   @override
   void initState() {
@@ -49,6 +62,11 @@ class _PreviewCardState extends State<PreviewCard> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+
+    if (isMarkdown) {
+      _loadMarkdownPreview();
+      return;
+    }
 
     final imageFile = FileManager.getFile(
       '${widget.filePath}${Editor.extension}.p',
@@ -66,6 +84,10 @@ class _PreviewCardState extends State<PreviewCard> {
   StreamSubscription? fileWriteSubscription;
   void fileWriteListener(FileOperation event) {
     if (event.filePath != widget.filePath) return;
+    if (isMarkdown) {
+      if (event.type == .write) _loadMarkdownPreview();
+      return;
+    }
     if (event.type == .delete) {
       thumbnail.image = null;
     } else if (event.type == .write) {
@@ -154,7 +176,13 @@ class _PreviewCardState extends State<PreviewCard> {
                             ),
                             child: InvertWidget(
                               invert: invert,
-                              child: thumbnail.doesImageExist
+                              child: isMarkdown
+                                  ? ValueListenableBuilder(
+                                      valueListenable: markdownPreview,
+                                      builder: (context, text, _) =>
+                                          _MarkdownThumbnail(text: text ?? ''),
+                                    )
+                                  : thumbnail.doesImageExist
                                   ? Image(
                                       image: thumbnail.image!,
                                       alignment: .topCenter,
@@ -209,10 +237,25 @@ class _PreviewCardState extends State<PreviewCard> {
             ),
             Padding(
               padding: const .all(8),
-              child: Text(
-                widget.filePath.substring(widget.filePath.lastIndexOf('/') + 1),
-                maxLines: 2,
-                overflow: .ellipsis,
+              child: Row(
+                mainAxisSize: .min,
+                children: [
+                  if (isMarkdown) ...[
+                    Icon(
+                      Icons.article_outlined,
+                      size: 16,
+                      color: colorScheme.primary,
+                    ),
+                    const SizedBox(width: 4),
+                  ],
+                  Flexible(
+                    child: Text(
+                      MarkdownNote.displayName(widget.filePath),
+                      maxLines: 2,
+                      overflow: .ellipsis,
+                    ),
+                  ),
+                ],
               ),
             ),
           ],
@@ -238,10 +281,12 @@ class _PreviewCardState extends State<PreviewCard> {
           closedElevation: 0,
           closedBuilder: (context, action) => card,
           openColor: colorScheme.surface,
-          openBuilder: (context, action) => Editor(path: widget.filePath),
+          openBuilder: (context, action) => isMarkdown
+              ? MarkdownEditorPage(path: widget.filePath)
+              : Editor(path: widget.filePath),
           transitionDuration: transitionDuration,
           routeSettings: RouteSettings(
-            name: RoutePaths.editFilePath(widget.filePath),
+            name: RoutePaths.openNote(widget.filePath),
           ),
           onClosed: (_) => _refreshThumbnailAfterDelay(),
         );
@@ -253,7 +298,39 @@ class _PreviewCardState extends State<PreviewCard> {
   void dispose() {
     _refreshThumbnailTimer?.cancel();
     fileWriteSubscription?.cancel();
+    markdownPreview.dispose();
     super.dispose();
+  }
+}
+
+class _MarkdownThumbnail extends StatelessWidget {
+  const new({required this.text});
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return ColoredBox(
+      color: InnerCanvas.defaultBackgroundColor,
+      child: SizedBox(
+        height: 160,
+        width: double.infinity,
+        child: Padding(
+          padding: const .fromLTRB(12, 12, 12, 0),
+          child: Text(
+            text.isEmpty ? 'Empty note' : text,
+            maxLines: 8,
+            overflow: .fade,
+            style: TextStyle(
+              fontSize: 12,
+              height: 1.4,
+              color: Stroke.defaultColor.withValues(
+                alpha: text.isEmpty ? 0.5 : 0.85,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }
 

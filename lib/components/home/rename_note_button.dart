@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:saber/components/theming/adaptive_alert_dialog.dart';
 import 'package:saber/components/theming/adaptive_text_field.dart';
 import 'package:saber/data/file_manager/file_manager.dart';
+import 'package:saber/data/markdown_note.dart';
 import 'package:saber/i18n/strings.g.dart';
 import 'package:saber/pages/editor/editor.dart';
 
@@ -59,9 +60,8 @@ class _RenameNoteDialogState extends State<_RenameNoteDialog> {
     0,
     widget.existingPath.lastIndexOf('/') + 1,
   );
-  late final oldName = widget.existingPath.substring(
-    widget.existingPath.lastIndexOf('/') + 1,
-  );
+  late final isMarkdown = MarkdownNote.isMarkdown(widget.existingPath);
+  late final oldName = MarkdownNote.displayName(widget.existingPath);
 
   String? validateNoteName(String? noteName) {
     if (noteName == null) return t.home.renameNote.noteNameEmpty;
@@ -74,11 +74,23 @@ class _RenameNoteDialogState extends State<_RenameNoteDialog> {
   }
 
   bool doesFileExist(String noteName) {
+    if (isMarkdown) {
+      return FileManager.doesFileExist(
+        parentFolder + noteName + MarkdownNote.extension,
+      );
+    }
     final file = File(parentFolder + noteName);
     return file.existsSync();
   }
 
   Future renameNote(String newName) async {
+    if (isMarkdown) {
+      await FileManager.moveFile(
+        widget.existingPath,
+        newName + MarkdownNote.extension,
+      );
+      return;
+    }
     await FileManager.moveFile(
       widget.existingPath + Editor.extension,
       newName + Editor.extension,

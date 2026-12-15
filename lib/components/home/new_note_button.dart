@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter_speed_dial/flutter_speed_dial.dart';
 import 'package:go_router/go_router.dart';
@@ -5,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:saber/components/navbar/bottom_navbar.dart';
 import 'package:saber/components/theming/saber_theme.dart';
 import 'package:saber/data/file_manager/file_manager.dart';
+import 'package:saber/data/markdown_note.dart';
 import 'package:saber/data/routes.dart';
 import 'package:saber/i18n/strings.g.dart';
 import 'package:saber/pages/editor/editor.dart';
@@ -76,6 +79,14 @@ class _NewNoteButtonState extends State<NewNoteButton> {
           },
         ),
         SpeedDialChild(
+          child: const Icon(Icons.article_outlined),
+          label: 'New Markdown note',
+          onTap: () {
+            final path = MarkdownNote.newFilePath('${widget.path ?? ''}/');
+            context.push(RoutePaths.markdownFilePath(path));
+          },
+        ),
+        SpeedDialChild(
           child: const Icon(Icons.note_add),
           label: t.home.create.importNote,
           onTap: () async {
@@ -97,6 +108,14 @@ class _NewNoteButtonState extends State<NewNoteButton> {
               if (!context.mounted) return;
 
               context.push(RoutePaths.editFilePath(path));
+            } else if (MarkdownNote.isMarkdown(filePath)) {
+              final target = MarkdownNote.uniquePath(
+                '${widget.path ?? ''}/$fileName',
+              );
+              final bytes = await File(filePath).readAsBytes();
+              await FileManager.writeFile(target, bytes, awaitWrite: true);
+              if (!context.mounted) return;
+              context.push(RoutePaths.markdownFilePath(target));
             } else if (filePath.toLowerCase().endsWith('.pdf')) {
               if (!Editor.canRasterPdf) return;
               if (!mounted) return;

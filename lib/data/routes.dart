@@ -9,6 +9,7 @@ import 'package:saber/pages/home/home.dart';
 abstract class RoutePaths {
   static const home = '$prefixOfHome/:subpage';
   static const edit = '/edit';
+  static const markdown = '/markdown';
   static const login = '/login';
   static const logs = '/logs';
 
@@ -17,6 +18,15 @@ abstract class RoutePaths {
   static String editFilePath(String filePath) {
     return '$edit?path=${Uri.encodeQueryComponent(filePath)}';
   }
+
+  static String markdownFilePath(String filePath) {
+    return '$markdown?path=${Uri.encodeQueryComponent(filePath)}';
+  }
+
+  /// Opens a note in the right editor for its type.
+  static String openNote(String filePath) => filePath.toLowerCase().endsWith('.md')
+      ? markdownFilePath(filePath)
+      : editFilePath(filePath);
 
   static String editImportPdf(String filePath, String pdfPath) {
     return '$edit'

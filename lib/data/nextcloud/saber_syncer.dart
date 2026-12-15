@@ -19,7 +19,7 @@ final syncer = Syncer<SaberSyncInterface, SaberSyncFile, File, DriveRemoteFile>(
 
 class SaberSyncInterface
     extends AbstractSyncInterface<SaberSyncFile, File, DriveRemoteFile> {
-  const SaberSyncInterface();
+  const new();
 
   static final log = Logger('SaberSyncInterface');
   static DriveStore get store => DriveStore.instance;
@@ -264,7 +264,7 @@ class SaberSyncFile extends AbstractSyncFile<File, DriveRemoteFile> {
 
   late String remotePath;
 
-  SaberSyncFile({
+  new({
     required super.remoteFile,
     String? remotePath,
     required super.localFile,

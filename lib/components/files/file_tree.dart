@@ -100,7 +100,7 @@ class const _FileTreeFile({required final String path}) extends HookWidget {
         InkWell(
           borderRadius: const .all(.circular(8)),
           onTap: () {
-            context.push(RoutePaths.editFilePath(path));
+            context.push(RoutePaths.openNote(path));
           },
           child: Row(
             children: [

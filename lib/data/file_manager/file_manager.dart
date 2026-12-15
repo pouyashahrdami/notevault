@@ -13,6 +13,7 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:saber/components/home/sort_button.dart';
+import 'package:saber/data/markdown_note.dart';
 import 'package:saber/data/nextcloud/saber_syncer.dart';
 import 'package:saber/data/prefs.dart';
 import 'package:saber/i18n/strings.g.dart';
@@ -586,6 +587,9 @@ class FileManager {
           // filter out reserved files
           if (Editor.isReservedPath(filePath)) return null;
 
+          // Markdown notes keep their extension in the note path
+          if (MarkdownNote.isMarkdown(filePath)) return filePath;
+
           late final isSbn2 = filePath.endsWith(Editor.extension);
           late final isSbn1 = filePath.endsWith(Editor.extensionOldJson);
 
@@ -636,13 +640,17 @@ class FileManager {
       case .lastModifiedNewToOld:
         directories.sort();
         files.sortByCompare(
-          (child) => lastModified(directory + child + Editor.extension),
+          (child) => lastModified(
+            directory + child + MarkdownNote.fileExtensionFor(child),
+          ),
           (date, other) => -date.compareTo(other),
         );
       case .lastModifiedOldToNew:
         directories.sort();
         files.sortBy(
-          (child) => lastModified(directory + child + Editor.extension),
+          (child) => lastModified(
+            directory + child + MarkdownNote.fileExtensionFor(child),
+          ),
         );
     }
 
@@ -752,6 +760,10 @@ class FileManager {
     String? intendedExtension,
     String? currentPath,
   }) async {
+    if (MarkdownNote.isMarkdown(filePath)) {
+      return MarkdownNote.uniquePath(filePath, currentPath: currentPath);
+    }
+
     String newFilePath = filePath;
     bool hasExtension = false;
 

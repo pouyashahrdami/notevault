@@ -10,7 +10,7 @@ import 'package:saber/data/prefs.dart';
 
 /// Settings card for the Google Drive account used for sync.
 class GoogleDriveProfile extends HookWidget {
-  const GoogleDriveProfile({super.key});
+  const new({super.key});
 
   @override
   Widget build(BuildContext context) {

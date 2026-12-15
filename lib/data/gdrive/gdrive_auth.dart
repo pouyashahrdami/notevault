@@ -47,7 +47,7 @@ abstract final class GDriveAuth {
 
   static GoogleSignInAccount? _account;
   static String? _accessToken;
-  static DateTime _accessTokenTime = DateTime.fromMillisecondsSinceEpoch(0);
+  static var _accessTokenTime = DateTime.fromMillisecondsSinceEpoch(0);
 
   /// Interactive sign in. Must be called from a user action.
   /// Returns the signed-in email.

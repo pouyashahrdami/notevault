@@ -8,7 +8,7 @@ import 'package:saber/data/gdrive/gdrive_config.dart';
 
 /// A file in the NoteVault folder in Google Drive.
 class DriveRemoteFile {
-  const DriveRemoteFile({
+  const new({
     required this.id,
     required this.path,
     required this.size,
@@ -32,7 +32,7 @@ class DriveRemoteFile {
 }
 
 class DriveNotSignedInException implements Exception {
-  const DriveNotSignedInException();
+  const new();
   @override
   String toString() => 'Not signed in to Google Drive';
 }
@@ -40,7 +40,7 @@ class DriveNotSignedInException implements Exception {
 /// Mirrors the local notes folder into `My Drive/NoteVault`,
 /// keeping the same folder structure and readable file names.
 class DriveStore {
-  DriveStore._();
+  new _();
   static final instance = DriveStore._();
 
   static final log = Logger('DriveStore');

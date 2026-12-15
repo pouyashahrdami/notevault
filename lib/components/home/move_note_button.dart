@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:saber/components/home/grid_folders.dart';
 import 'package:saber/components/theming/adaptive_alert_dialog.dart';
 import 'package:saber/data/file_manager/file_manager.dart';
+import 'package:saber/data/markdown_note.dart';
 import 'package:saber/i18n/strings.g.dart';
 import 'package:saber/pages/editor/editor.dart';
 
@@ -105,6 +106,18 @@ class _MoveNoteDialogState extends State<_MoveNoteDialog> {
     changedFileNames = [];
     for (int i = 0; i < widget.filesToMove.length; ++i) {
       final oldExtension = oldExtensions[i];
+      if (MarkdownNote.isMarkdown(widget.filesToMove[i])) {
+        final newPath = MarkdownNote.uniquePath(
+          '$currentFolder${originalFileNames[i]}',
+          currentPath: widget.filesToMove[i],
+        );
+        final newFileName = newPath.substring(newPath.lastIndexOf('/') + 1);
+        newFileNames.add(newFileName);
+        if (newFileName != originalFileNames[i]) {
+          changedFileNames.add(newFileName);
+        }
+        continue;
+      }
       final newFileName = await FileManager.suffixFilePathToMakeItUnique(
         '$currentFolder${originalFileNames[i]}',
         intendedExtension: oldExtension
@@ -245,7 +258,7 @@ class _MoveNoteDialogState extends State<_MoveNoteDialog> {
             for (int i = 0; i < widget.filesToMove.length; ++i) {
               final extension = oldExtensions[i]
                   ? Editor.extensionOldJson
-                  : Editor.extension;
+                  : MarkdownNote.fileExtensionFor(widget.filesToMove[i]);
               await FileManager.moveFile(
                 '${widget.filesToMove[i]}$extension',
                 '$currentFolder${newFileNames[i]}$extension',
