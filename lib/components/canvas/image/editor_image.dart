@@ -253,7 +253,6 @@ sealed class EditorImage extends ChangeNotifier {
   /// Resizes [before] to fit inside [max] while maintaining aspect ratio.
   ///
   /// The image is allowed to be 1px over [max] for rounding tolerance.
-  @visibleForTesting
   static Size resize(Size before, Size max) {
     double width = before.width,
         height = before.height,
