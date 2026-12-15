@@ -43,4 +43,4 @@ My Drive/NoteVault/
 - Home page / privacy / terms: https://pouyashahrdami.github.io/notevault/ (served from the `gh-pages` branch).
 - Web client ID (used as `serverClientId`) is in `lib/data/gdrive/gdrive_config.dart`.
 - Android client: package `com.pouyashahrdami.notevault`, SHA-1 of `~/.android-keys/notevault.jks`.
-- No iOS client yet.
+- iOS client (also used on macOS): "NoteVault iOS and macOS", bundle `com.pouyashahrdami.notevault`, team `ZH8T78AUN7`. Its ID is in `gdrive_config.dart` and the Info.plists.

@@ -22,7 +22,8 @@ abstract final class GDriveConfig {
 
   static const _serverClientId =
       '861173405736-29qk5op3uu1flqkq54da7qrc37bn4r6f.apps.googleusercontent.com';
-  static const _appleClientId = '';
+  static const _appleClientId =
+      '861173405736-pclvdqn1af2g3ini2o377lo7vc3d536a.apps.googleusercontent.com';
 
   /// The folder in the user's Drive that holds all synced notes.
   static const rootFolderName = 'NoteVault';

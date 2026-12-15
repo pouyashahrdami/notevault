@@ -3,7 +3,9 @@
 # which Google Sign-In needs to return to the app after login.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-id=$(sed -n "s/.*_appleClientId = '\(.*\)';/\1/p" lib/data/gdrive/gdrive_config.dart)
+# The ID may be on the line after `_appleClientId =` (dart format).
+id=$(tr -d '\n' < lib/data/gdrive/gdrive_config.dart |
+  sed -n "s/.*_appleClientId = *'\([^']*\)';.*/\1/p")
 [ -n "$id" ] || { echo "Set _appleClientId in lib/data/gdrive/gdrive_config.dart first"; exit 1; }
 prefix=${id%.apps.googleusercontent.com}
 scheme="com.googleusercontent.apps.${prefix}"
